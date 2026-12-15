@@ -1433,6 +1433,11 @@
         <input type="text" id="welcomeNameInput" placeholder="הקלידו כאן את השם שלכם..."
           style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:12px; border:1px solid var(--line,#ddd); font-size:24px"
           dir="rtl">
+        <input type="password" inputmode="numeric" maxlength="8" id="welcomePinInput"
+          placeholder="קוד סנכרון (4 ספרות) — רק לכניסה מכמה מכשירים"
+          style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:12px; border:1px solid var(--line,#ddd); font-size:20px; margin-top:10px"
+          dir="rtl">
+        <div id="welcomeCloudMsg" style="min-height:22px; font-size:15px; margin-top:6px"></div>
         <div class="btn-row"><button class="btn btn-primary" id="btnWelcomeEnter">כניסה ←</button></div>
       </div>
     </section>
@@ -2135,7 +2140,9 @@
     </div>
   </div>
 
-  <script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
     (function () {
       document.documentElement.setAttribute('dir', 'rtl');
       document.documentElement.setAttribute('lang', 'he');
@@ -2233,6 +2240,113 @@
       cleanupGhostProfiles();
 
       var ACTIVE_PROFILE_ID = profilesData.activeId;
+
+      // ---------- cloud sync (Firestore): name + PIN -> progress across devices ----------
+      // Doc id = sha256('limud:' + name + ':' + pin) so knowing a name alone does not
+      // reveal the document. 'usernames/<name>' marks claimed names for registration.
+      var FB_CONFIG = {
+        apiKey: "AIzaSyBarRGTOZBQ4_5uMm_K02D3CMSVpTQSOl8",
+        authDomain: "limud-hagemara.firebaseapp.com",
+        projectId: "limud-hagemara",
+        storageBucket: "limud-hagemara.firebasestorage.app",
+        messagingSenderId: "125281683484",
+        appId: "1:125281683484:web:c9f806c3377311ea3cb7d9",
+        measurementId: "G-6W1S9EWLY6"
+      };
+      var fdb = null;
+      try { if (window.firebase && firebase.initializeApp) { firebase.initializeApp(FB_CONFIG); fdb = firebase.firestore(); } } catch (e) { fdb = null; }
+      var suppressCloudPush = false;
+      function sha256hex(t) {
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        });
+      }
+      function cloudDocId(name, pin) { return sha256hex('limud:' + normalizeProfileName(name).toLowerCase() + ':' + pin); }
+      function cloudProfile() { var p = activeProfile(); return (p && p.cloudId) ? p : null; }
+      function profileCloudKeys(pid) {
+        var suffix = ':' + pid, out = {};
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.length > suffix.length && k.slice(-suffix.length) === suffix) out[k.slice(0, -suffix.length)] = localStorage.getItem(k);
+        }
+        return out;
+      }
+      var cloudPushTimer = null;
+      function scheduleCloudPush() {
+        if (suppressCloudPush) return;
+        var p = cloudProfile(); if (!p || !fdb) return;
+        clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(function () {
+          fdb.collection('users').doc(p.cloudId).set({ name: p.name, updatedAt: Date.now(), keys: profileCloudKeys(ACTIVE_PROFILE_ID) }, { merge: true }).catch(function () { });
+        }, 1500);
+      }
+      // intercept every profile-scoped localStorage write -> debounced cloud push
+      (function () {
+        var orig = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+          orig.call(this, k, v);
+          try {
+            var sfx = ':' + ACTIVE_PROFILE_ID;
+            if (k.length > sfx.length && k.slice(-sfx.length) === sfx) scheduleCloudPush();
+          } catch (e) { }
+        };
+      })();
+      function cloudPullForProfile(prof, done) {
+        if (!fdb || !prof || !prof.cloudId) { if (done) done(); return; }
+        fdb.collection('users').doc(prof.cloudId).get().then(function (d) {
+          if (d.exists && d.data() && d.data().keys) {
+            var keys = d.data().keys;
+            suppressCloudPush = true;
+            Object.keys(keys).forEach(function (k) { try { localStorage.setItem(k + ':' + prof.id, keys[k]); } catch (e) { } });
+            suppressCloudPush = false;
+          }
+          if (done) done();
+        }).catch(function () { if (done) done(); });
+      }
+      function setWelcomeMsg(t, color) {
+        var el = document.getElementById('welcomeCloudMsg');
+        if (el) { el.textContent = t || ''; el.style.color = color || '#b91c1c'; }
+      }
+      function cloudSignInOrRegister(name, pin) {
+        var norm = normalizeProfileName(name);
+        if (!norm) { setWelcomeMsg('קודם מקלידים שם, ואז קוד'); return; }
+        if (!fdb) { setWelcomeMsg('אין חיבור לענן כרגע'); return; }
+        if (!/^\d{4,8}$/.test(pin)) { setWelcomeMsg('קוד הסנכרון הוא 4 עד 8 ספרות'); return; }
+        setWelcomeMsg('מתחבר לענן...', '#334155');
+        var uname = norm.toLowerCase();
+        cloudDocId(norm, pin).then(function (docId) {
+          return Promise.all([Promise.resolve(docId), fdb.collection('usernames').doc(uname).get(), fdb.collection('users').doc(docId).get()]);
+        }).then(function (res) {
+          var docId = res[0], unameDoc = res[1], userDoc = res[2];
+          if (userDoc.exists) { cloudAttachProfile(docId, norm, userDoc.data() || {}); return; }
+          if (unameDoc.exists) { setWelcomeMsg('השם תפוס — כנראה שהקוד שגוי'); return; }
+          return fdb.collection('usernames').doc(uname).set({ claimed: true, name: norm, createdAt: Date.now() })
+            .then(function () { return fdb.collection('users').doc(docId).set({ name: norm, createdAt: Date.now(), updatedAt: Date.now(), keys: profileCloudKeys(ACTIVE_PROFILE_ID) }); })
+            .then(function () { cloudAttachProfile(docId, norm, {}); });
+        }).catch(function () { setWelcomeMsg('שגיאת תקשורת — נסו שוב'); });
+      }
+      function cloudAttachProfile(docId, name, cloudData) {
+        var prof = findProfileByNameOrNumber(name);
+        if (!prof) {
+          var only = profilesData.list.length === 1 ? profilesData.list[0] : null;
+          if (only && (only.unclaimed || only.name === DEFAULT_PROFILE_NAME)) {
+            prof = only; prof.name = normalizeProfileName(name); delete prof.unclaimed;
+          } else {
+            prof = { id: 'p' + Date.now(), name: normalizeProfileName(name), icon: '👤', number: loadNextPlayerNumber(), createdAt: Date.now() };
+            profilesData.list.push(prof); saveNextPlayerNumber(prof.number + 1);
+          }
+        }
+        prof.cloudId = docId;
+        profilesData.activeId = prof.id;
+        saveProfilesRaw(profilesData);
+        if (cloudData && cloudData.keys) {
+          suppressCloudPush = true;
+          Object.keys(cloudData.keys).forEach(function (k) { try { localStorage.setItem(k + ':' + prof.id, cloudData.keys[k]); } catch (e) { } });
+          suppressCloudPush = false;
+        }
+        try { sessionStorage.setItem(WELCOME_RESOLVED_KEY, '1'); } catch (e) { }
+        location.reload();
+      }
       function pKey(base) { return base + ':' + ACTIVE_PROFILE_ID; }
       function activeProfile() {
         var found = null;
@@ -64994,7 +65108,11 @@
         addProfile(name);
       });
       document.getElementById('btnWelcomeEnter').addEventListener('click', function () {
-        handleWelcomeSubmit(document.getElementById('welcomeNameInput').value);
+        var pinEl = document.getElementById('welcomePinInput');
+        var pin = pinEl ? pinEl.value.trim() : '';
+        var name = document.getElementById('welcomeNameInput').value;
+        if (pin) { cloudSignInOrRegister(name, pin); return; }
+        handleWelcomeSubmit(name);
       });
 
       // ---------- sages gallery ("מי זה בכלל?") ----------
@@ -66158,6 +66276,7 @@
             sessionStorage.removeItem(WELCOME_RESOLVED_KEY);
           }
         } catch (e) { }
+        cloudPullForProfile(cloudProfile());
         if (skipWelcome) {
           continueBootAfterWelcome(true);
         } else {
