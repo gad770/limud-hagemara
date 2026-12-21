@@ -1,8 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+    function validProfile() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['name', 'updatedAt', 'keys'])
+        && data.keys().hasOnly(['name', 'createdAt', 'updatedAt', 'keys', 'keyUpdatedAt'])
+        && data.name is string && data.name.size() > 0
+        && data.updatedAt is int
+        && data.keys is map
+        && (!('createdAt' in data) || data.createdAt is int)
+        && (!('keyUpdatedAt' in data) || data.keyUpdatedAt is map);
+    }
+    match /users/{docId} {
+      allow get: if docId.matches('^[0-9a-f]{64}$');
+      allow create: if docId.matches('^[0-9a-f]{64}$') && validProfile();
+      allow update: if docId.matches('^[0-9a-f]{64}$') && validProfile()
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.get('createdAt', 0) == resource.data.get('createdAt', 0)
+        && request.resource.data.updatedAt >= resource.data.updatedAt;
+      allow list, delete: if false;
+    }
+    match /usernames/{name} {
+      allow get: if true;
+      allow create: if request.resource.data.keys().hasOnly(['claimed', 'name', 'createdAt'])
+        && request.resource.data.keys().hasAll(['claimed', 'name', 'createdAt'])
+        && request.resource.data.claimed == true
+        && request.resource.data.name is string
+        && request.resource.data.createdAt is int;
+      allow list, update, delete: if false;
     }
   }
 }

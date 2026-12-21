@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "לימוד הגמרא — בית המדרש הקטן",
+  "short_name": "לימוד הגמרא",
+  "description": "לומדים בבא מציעא צעד־צעד, עם רש״י, כרטיסיות ותרגול.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#19203a",
+  "theme_color": "#19203a",
+  "icons": [
+    {"src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
