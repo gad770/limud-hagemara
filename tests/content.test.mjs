@@ -8,7 +8,7 @@ async function content(name) {
 }
 
 test('all ten chapter bundles keep their original lesson count and valid links', async () => {
-  const counts = {shnayim_ochazin:131,hamafkid:81,eilu_metzios:73,sochrim_poalim:30,hasocher_hapoalim:14,hashoel:12,hamekabel:15,habayit:13,hazahav:113,eizehu_neshech:0};
+  const counts = {shnayim_ochazin:131,hamafkid:81,eilu_metzios:73,sochrim_poalim:30,hasocher_hapoalim:14,hashoel:12,hamekabel:15,habayit:13,hazahav:113,eizehu_neshech:110};
   assert.deepEqual(Object.keys(counts),CHAPTERS.map(ch => ch.id));
   for (const chapter of CHAPTERS) {
     const data = await content(chapter.id);

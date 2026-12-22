@@ -1,5 +1,6 @@
-const cacheName = 'limud-hagemara-v2';
-const previousCurriculumCache = 'limud-hagemara-v1';
+const cacheName = 'limud-hagemara-v3';
+const previousCurriculumCache = 'limud-hagemara-v2';
+const invalidatedContent = new Set(['content/eizehu_neshech.json']);
 const scope = new URL(self.registration.scope);
 const shell = [
   'index.html', 'app.mjs', 'styles.css', 'content/catalog.mjs', 'cloud-sync.mjs', 'study-tools.mjs',
@@ -28,6 +29,7 @@ self.addEventListener('activate', event => {
       const current = await caches.open(cacheName);
       for (const request of await previous.keys()) {
         if (!contentURL(request.url)) continue;
+        if (invalidatedContent.has(request.url.slice(scope.href.length))) continue;
         const response = await previous.match(request);
         if (response && !(await current.match(request))) await current.put(request, response);
         await previous.delete(request);
