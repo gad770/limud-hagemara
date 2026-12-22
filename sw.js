@@ -1,5 +1,5 @@
-const cacheName = 'limud-hagemara-v4';
-const previousCurriculumCache = 'limud-hagemara-v3';
+const cacheName = 'limud-hagemara-v5';
+const previousCurriculumCache = 'limud-hagemara-v4';
 const invalidatedContent = new Set(['content/eizehu_neshech.json']);
 const scope = new URL(self.registration.scope);
 const shell = [

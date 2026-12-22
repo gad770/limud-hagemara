@@ -1213,7 +1213,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function attachSpeechInput(inputId){
     var el = document.getElementById(inputId);
     var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if(!el || !Ctor) return;
+    if(!el) return;
     var wrap = document.createElement('div');
     wrap.className = 'speech-wrap';
     el.parentNode.insertBefore(wrap, el);
@@ -1225,6 +1225,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     btn.setAttribute('aria-label','הכתבה קולית');
     btn.textContent = '🎤';
     wrap.appendChild(btn);
+    if(!Ctor){
+      btn.addEventListener('click', function(){
+        speechFeedback('🎤 ההכתבה הקולית לא נתמכת בדפדפן הזה. אפשר גם להקיש על המיקרופון שבמקלדת הטלפון.');
+      });
+      return;
+    }
     var recog = new Ctor();
     recog.lang = 'he-IL';
     recog.interimResults = false;
@@ -1237,6 +1243,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       off();
       if(ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
         speechFeedback('🎤 אין הרשאה למיקרופון — אשרו מיקרופון בדפדפן.');
+      else if(ev.error === 'network')
+        speechFeedback('🎤 ההכתבה הקולית דורשת חיבור לאינטרנט.');
     };
     recog.onresult = function(e){
       var final = '';
@@ -5047,6 +5055,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   // ---------- installation and offline downloads ----------
   function initOffline(){
     if(!('serviceWorker' in navigator)) return;
+    var refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if(refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
     var action = document.getElementById('btnSaveOffline');
     var install = document.getElementById('btnInstallApp');
     var status = document.getElementById('offlineStatus');
