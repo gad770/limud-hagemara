@@ -1209,6 +1209,53 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     row.appendChild(wrap);
   }
 
+  // ---------- speech-to-text for writing prompts (Web Speech API, graceful fallback) ----------
+  function attachSpeechInput(inputId){
+    var el = document.getElementById(inputId);
+    var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!el || !Ctor) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'speech-wrap';
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(el);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dict-mic';
+    btn.title = 'הכתבה קולית — לחצו ודברו בעברית';
+    btn.setAttribute('aria-label','הכתבה קולית');
+    btn.textContent = '🎤';
+    wrap.appendChild(btn);
+    var recog = new Ctor();
+    recog.lang = 'he-IL';
+    recog.interimResults = false;
+    recog.continuous = true;
+    var listening = false;
+    function off(){ listening = false; btn.classList.remove('listening'); btn.textContent = '🎤'; }
+    recog.onstart = function(){ listening = true; btn.classList.add('listening'); btn.textContent = '⏹'; };
+    recog.onend = off;
+    recog.onerror = function(ev){
+      off();
+      if(ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
+        speechFeedback('🎤 אין הרשאה למיקרופון — אשרו מיקרופון בדפדפן.');
+    };
+    recog.onresult = function(e){
+      var final = '';
+      for(var i = e.resultIndex; i < e.results.length; i++)
+        if(e.results[i].isFinal) final += e.results[i][0].transcript;
+      if(!final) return;
+      var cur = el.value;
+      el.value = cur && !/\s$/.test(cur) ? cur + ' ' + final : cur + final;
+      el.dispatchEvent(new Event('input', {bubbles:true}));
+    };
+    btn.addEventListener('click', function(){
+      if(listening){ recog.stop(); return; }
+      try{ recog.start(); }catch(e){}
+    });
+  }
+  attachSpeechInput('lessonInput');
+  attachSpeechInput('sugyaTranslateInput');
+  attachSpeechInput('reflectInput');
+
   // ---------- difficulty mode: beginner/advanced are two ANCHOR points on a continuum; ----------
   // ---------- within each, meta.adaptiveLevel (0-100) drifts up/down with real performance ----------
   var difficultyMode = 'beginner';
