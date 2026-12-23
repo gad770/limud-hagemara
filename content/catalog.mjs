@@ -6538,7 +6538,17 @@ export const CHAPTERS = [
       "po_sugya12",
       "po_sugya13",
       "po_sugya14",
-      "po_m1"
+      "po_m1",
+      "po_m2",
+      "po_m3",
+      "po_m4",
+      "po_m5",
+      "po_m6",
+      "po_m7",
+      "po_m8",
+      "po_m9",
+      "po_m10",
+      "po_m11"
     ],
     "sugyaIds": [
       "po_sugya1",
@@ -6579,6 +6589,9 @@ export const CHAPTERS = [
       },
       {
         "id": "po_beitdin2"
+      },
+      {
+        "id": "po_m2"
       },
       {
         "id": "po_sugya3",
@@ -6634,6 +6647,9 @@ export const CHAPTERS = [
         "id": "po_beitdin7"
       },
       {
+        "id": "po_m3"
+      },
+      {
         "id": "po_sugya8",
         "title": "ידיים ורגליים — ותיקו על עופות"
       },
@@ -6644,6 +6660,9 @@ export const CHAPTERS = [
         "id": "po_beitdin8"
       },
       {
+        "id": "po_m4"
+      },
+      {
         "id": "po_sugya9",
         "title": "תאנים וענבים: רק מהסוג שעובדים בו"
       },
@@ -6652,6 +6671,9 @@ export const CHAPTERS = [
       },
       {
         "id": "po_beitdin9"
+      },
+      {
+        "id": "po_m5"
       },
       {
         "id": "po_sugya10",
@@ -6667,6 +6689,9 @@ export const CHAPTERS = [
         "id": "po_combined2"
       },
       {
+        "id": "po_m6"
+      },
+      {
         "id": "po_sugya11",
         "title": "קוצץ אדם: מי יכול לוותר על הזכות"
       },
@@ -6675,6 +6700,12 @@ export const CHAPTERS = [
       },
       {
         "id": "po_beitdin11"
+      },
+      {
+        "id": "po_m7"
+      },
+      {
+        "id": "po_m8"
       },
       {
         "id": "po_sugya12",
@@ -6687,6 +6718,12 @@ export const CHAPTERS = [
         "id": "po_beitdin12"
       },
       {
+        "id": "po_m9"
+      },
+      {
+        "id": "po_m10"
+      },
+      {
         "id": "po_sugya13",
         "title": "זאב אחד או שני זאבים: מהו אונס?"
       },
@@ -6695,6 +6732,9 @@ export const CHAPTERS = [
       },
       {
         "id": "po_beitdin13"
+      },
+      {
+        "id": "po_m11"
       },
       {
         "id": "po_sugya14",
@@ -6815,7 +6855,15 @@ export const CHAPTERS = [
       "sho_sugya10",
       "sho_sugya11",
       "sho_sugya12",
-      "sho_m1"
+      "sho_m1",
+      "sho_m2",
+      "sho_m3",
+      "sho_m4",
+      "sho_m5",
+      "sho_m6",
+      "sho_m7",
+      "sho_m8",
+      "sho_m9"
     ],
     "sugyaIds": [
       "sho_sugya1",
@@ -6866,6 +6914,9 @@ export const CHAPTERS = [
         "id": "sho_beitdin3"
       },
       {
+        "id": "sho_m2"
+      },
+      {
         "id": "sho_sugya4",
         "title": "איזו פרה מתה? ברי מול שמא"
       },
@@ -6874,6 +6925,9 @@ export const CHAPTERS = [
       },
       {
         "id": "sho_beitdin4"
+      },
+      {
+        "id": "sho_m3"
       },
       {
         "id": "sho_sugya5",
@@ -6899,6 +6953,9 @@ export const CHAPTERS = [
         "id": "sho_beitdin6"
       },
       {
+        "id": "sho_m4"
+      },
+      {
         "id": "sho_sugya7",
         "title": "עד שלא מכרתי / משלקחתי"
       },
@@ -6907,6 +6964,9 @@ export const CHAPTERS = [
       },
       {
         "id": "sho_beitdin7"
+      },
+      {
+        "id": "sho_m5"
       },
       {
         "id": "sho_sugya8",
@@ -6929,6 +6989,12 @@ export const CHAPTERS = [
         "id": "sho_beitdin9"
       },
       {
+        "id": "sho_m6"
+      },
+      {
+        "id": "sho_m7"
+      },
+      {
         "id": "sho_sugya10",
         "title": "פינוי שוכר: חורף, קיץ, ושנות הודעה"
       },
@@ -6939,6 +7005,9 @@ export const CHAPTERS = [
         "id": "sho_beitdin10"
       },
       {
+        "id": "sho_m8"
+      },
+      {
         "id": "sho_sugya11",
         "title": "שואל אדם בטובו לעולם"
       },
@@ -6947,6 +7016,9 @@ export const CHAPTERS = [
       },
       {
         "id": "sho_beitdin11"
+      },
+      {
+        "id": "sho_m9"
       },
       {
         "id": "sho_sugya12",
@@ -7058,7 +7130,19 @@ export const CHAPTERS = [
       "mek_sugya13",
       "mek_sugya14",
       "mek_sugya15",
-      "mek_m1"
+      "mek_m1",
+      "mek_m2",
+      "mek_m3",
+      "mek_m4",
+      "mek_m5",
+      "mek_m6",
+      "mek_m7",
+      "mek_m8",
+      "mek_m9",
+      "mek_m10",
+      "mek_m11",
+      "mek_m12",
+      "mek_m13"
     ],
     "sugyaIds": [
       "mek_sugya1",
@@ -7102,6 +7186,9 @@ export const CHAPTERS = [
         "id": "mek_beitdin2"
       },
       {
+        "id": "mek_m2"
+      },
+      {
         "id": "mek_sugya3",
         "title": "דורש לשון הדיוט: שדה שוממה"
       },
@@ -7110,6 +7197,9 @@ export const CHAPTERS = [
       },
       {
         "id": "mek_beitdin3"
+      },
+      {
+        "id": "mek_m3"
       },
       {
         "id": "mek_sugya4",
@@ -7142,6 +7232,12 @@ export const CHAPTERS = [
         "id": "mek_beitdin6"
       },
       {
+        "id": "mek_m4"
+      },
+      {
+        "id": "mek_m5"
+      },
+      {
         "id": "mek_sugya7",
         "title": "מה איכפת לך? חובת הניכוש"
       },
@@ -7150,6 +7246,9 @@ export const CHAPTERS = [
       },
       {
         "id": "mek_beitdin7"
+      },
+      {
+        "id": "mek_m6"
       },
       {
         "id": "mek_sugya8",
@@ -7162,6 +7261,9 @@ export const CHAPTERS = [
         "id": "mek_beitdin8"
       },
       {
+        "id": "mek_m9"
+      },
+      {
         "id": "mek_sugya9",
         "title": "פשתן וקורות שיקמה"
       },
@@ -7170,6 +7272,9 @@ export const CHAPTERS = [
       },
       {
         "id": "mek_beitdin9"
+      },
+      {
+        "id": "mek_m10"
       },
       {
         "id": "mek_sugya10",
@@ -7182,6 +7287,12 @@ export const CHAPTERS = [
         "id": "mek_beitdin10"
       },
       {
+        "id": "mek_m11"
+      },
+      {
+        "id": "mek_m12"
+      },
+      {
         "id": "mek_sugya11",
         "title": "בל תלין: לשלם לפועל בזמן"
       },
@@ -7190,6 +7301,12 @@ export const CHAPTERS = [
       },
       {
         "id": "mek_beitdin11"
+      },
+      {
+        "id": "mek_m7"
+      },
+      {
+        "id": "mek_m8"
       },
       {
         "id": "mek_sugya12",
@@ -7210,6 +7327,9 @@ export const CHAPTERS = [
       },
       {
         "id": "mek_beitdin13"
+      },
+      {
+        "id": "mek_m13"
       },
       {
         "id": "mek_sugya14",
