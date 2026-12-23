@@ -13223,4 +13223,4 @@ export const CHAPTERS = [
     }
   }
 ];
-export const DEFAULT_SUGYA_SUMMARY = {"title":"עברת לדף חדש בגמרא!","text":"סיימת עוד שלב בפרק המפקיד. ענית נכון על {correct} מתוך {total}."};
+export const DEFAULT_SUGYA_SUMMARY = {"title":"עברת לדף חדש בגמרא!","text":"סיימת עוד שלב בפרק {chapter}. ענית נכון על {correct} מתוך {total}."};

@@ -2315,7 +2315,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var data = chapterData.get(activeChapterId);
     var summary = data.summary[currentSugya.id] || DEFAULT_SUGYA_SUMMARY;
     document.getElementById('summaryTitle').textContent = summary.title;
-    document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total);
+    var chapterTitle = (CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || {}).title || '';
+    document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total).replace('{chapter}',chapterTitle);
     var modern = data.modern[currentSugya.id];
     var modernEl = document.getElementById('summaryModern');
     if(modern){ modernEl.hidden = false; modernEl.innerHTML = '<b>🌍 זה קורה גם היום:</b> ' + modern; }

@@ -39,6 +39,25 @@ test('all ten chapter bundles keep their original lesson count and valid links',
     for (const [unit,extra] of Object.entries(data.extras)) {
       for (const id of extra.ids || []) assert.ok(data.sugyas[id],`${unit}: ${id}`);
     }
+    for (const kind of ['summary','modern','chassidic']) {
+      for (const id of Object.keys(data[kind])) assert.ok(data.sugyas[id],`${chapter.id} ${kind}: ${id}`);
+    }
+    for (const [id,s] of Object.entries(data.summary)) {
+      assert.ok(s.title && s.text.includes('{correct}') && s.text.includes('{total}'),`${chapter.id} summary: ${id}`);
+    }
+    for (const [id,c] of Object.entries(data.chassidic)) {
+      for (const field of ['c','s','h','f','g']) assert.ok(c[field],`${chapter.id} chassidic ${id}.${field}`);
+    }
+  }
+});
+
+test('every short chapter has a summary and a modern connection for each sugya', async () => {
+  for (const id of ['sochrim_poalim','hasocher_hapoalim','hashoel','hamekabel','habayit']) {
+    const data = await content(id);
+    for (const sid of Object.keys(data.sugyas)) {
+      assert.ok(data.summary[sid],`${id}: summary ${sid}`);
+      assert.ok(data.modern[sid],`${id}: modern ${sid}`);
+    }
   }
 });
 
