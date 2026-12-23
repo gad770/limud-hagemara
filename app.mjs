@@ -1022,6 +1022,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
   function isUnlocked(idx){
     if(idx===0) return true;
+    var self = activeUnits()[idx];
+    if(self && !self.locked && progress[self.id] && progress[self.id].mastered) return true;
     var prev = activeUnits()[idx-1];
     if(prev.locked) return false;
     return !!(progress[prev.id] && progress[prev.id].mastered);
