@@ -5972,7 +5972,9 @@ export const CHAPTERS = [
       "sp_sugya30",
       "sp_m1",
       "sp_m2",
-      "sp_m3"
+      "sp_m3",
+      "sp_sugya31",
+      "sp_sugya32"
     ],
     "sugyaIds": [
       "sp_sugya1",
@@ -6004,7 +6006,9 @@ export const CHAPTERS = [
       "sp_sugya27",
       "sp_sugya28",
       "sp_sugya29",
-      "sp_sugya30"
+      "sp_sugya30",
+      "sp_sugya31",
+      "sp_sugya32"
     ],
     "units": [
       {
@@ -6269,6 +6273,16 @@ export const CHAPTERS = [
         "id": "sp_beitdin24"
       },
       {
+        "id": "sp_sugya31",
+        "title": "מוכר שמונה הרבה מומים"
+      },
+      {
+        "id": "sp_checkpoint31"
+      },
+      {
+        "id": "sp_beitdin31"
+      },
+      {
         "id": "sp_sugya25",
         "title": "משנה חדשה: כל האומנין שומרי שכר הן"
       },
@@ -6310,6 +6324,16 @@ export const CHAPTERS = [
       },
       {
         "id": "sp_beitdin28"
+      },
+      {
+        "id": "sp_sugya32",
+        "title": "הסדין שנסחף והחמור בנחל פקוד"
+      },
+      {
+        "id": "sp_checkpoint32"
+      },
+      {
+        "id": "sp_beitdin32"
       },
       {
         "id": "sp_sugya29",
@@ -6515,6 +6539,18 @@ export const CHAPTERS = [
         "עַנְיֵי אֲנַן וְכָפֵינַן",
         "אַגְרַיְיהוּ",
         "הֲדַרַן עֲלָךְ"
+      ],
+      "sp_sugya31": [
+        "סִנְּפוֹ בֵּין מוּמִין אֲחֵרִים",
+        "הֲרֵי זֶה מֶקַח טָעוּת",
+        "מוּם זֶה וּמוּמִין אֲחֵרִים",
+        "הִקְפִּיד"
+      ],
+      "sp_sugya32": [
+        "שְׁאֵלָה בִּבְעָלִים",
+        "מָה לִי לְשַׁקֵּר",
+        "בִּמְקוֹם עֵדִים",
+        "גְּזֵילָה"
       ]
     }
   },
@@ -6548,7 +6584,12 @@ export const CHAPTERS = [
       "po_m8",
       "po_m9",
       "po_m10",
-      "po_m11"
+      "po_m11",
+      "po_sugya15",
+      "po_sugya16",
+      "po_sugya17",
+      "po_sugya18",
+      "po_sugya19"
     ],
     "sugyaIds": [
       "po_sugya1",
@@ -6564,7 +6605,12 @@ export const CHAPTERS = [
       "po_sugya11",
       "po_sugya12",
       "po_sugya13",
-      "po_sugya14"
+      "po_sugya14",
+      "po_sugya15",
+      "po_sugya16",
+      "po_sugya17",
+      "po_sugya18",
+      "po_sugya19"
     ],
     "units": [
       {
@@ -6592,6 +6638,36 @@ export const CHAPTERS = [
       },
       {
         "id": "po_m2"
+      },
+      {
+        "id": "po_sugya15",
+        "title": "ללמד תורה גם לבן של עם הארץ"
+      },
+      {
+        "id": "po_checkpoint15"
+      },
+      {
+        "id": "po_beitdin15"
+      },
+      {
+        "id": "po_sugya16",
+        "title": "רבי חייא: איך דואגים שהתורה לא תישכח"
+      },
+      {
+        "id": "po_checkpoint16"
+      },
+      {
+        "id": "po_beitdin16"
+      },
+      {
+        "id": "po_sugya17",
+        "title": "אברהם והמלאכים: מידה כנגד מידה"
+      },
+      {
+        "id": "po_checkpoint17"
+      },
+      {
+        "id": "po_beitdin17"
       },
       {
         "id": "po_sugya3",
@@ -6625,6 +6701,26 @@ export const CHAPTERS = [
       },
       {
         "id": "po_combined1"
+      },
+      {
+        "id": "po_sugya18",
+        "title": "מאיפה לומדים שהפועל אוכל מהתלוש"
+      },
+      {
+        "id": "po_checkpoint18"
+      },
+      {
+        "id": "po_beitdin18"
+      },
+      {
+        "id": "po_sugya19",
+        "title": "פועל, אש ומלח"
+      },
+      {
+        "id": "po_checkpoint19"
+      },
+      {
+        "id": "po_beitdin19"
       },
       {
         "id": "po_sugya6",
@@ -6834,6 +6930,36 @@ export const CHAPTERS = [
         "כׇּל הַמַּתְנֶה עַל מַה שֶּׁכָּתוּב בַּתּוֹרָה",
         "בְּדָבָר שֶׁבְּמָמוֹן",
         "עַל מְנָת שֶׁתַּעֲלִי לָרָקִיעַ"
+      ],
+      "po_sugya15": [
+        "אִי הָדְרַתְּ בָּךְ",
+        "הַמְלַמֵּד אֶת בֶּן חֲבֵרוֹ תּוֹרָה",
+        "בֶּן עַם הָאָרֶץ",
+        "כְּפִי תִּהְיֶה"
+      ],
+      "po_sugya16": [
+        "שָׁדֵינָא כִּיתָּנָא",
+        "וְצָיְדָנָא טָבֵי",
+        "וַאֲרִיכְנָא מְגִלְּתָא",
+        "אַקְרוּ אַהֲדָדֵי"
+      ],
+      "po_sugya17": [
+        "כָּל מַה שֶּׁעָשָׂה אַבְרָהָם בְּעַצְמוֹ",
+        "הַקָּדוֹשׁ בָּרוּךְ הוּא עָשָׂה בְּעַצְמוֹ לְבָנָיו",
+        "עַל יְדֵי שָׁלִיחַ",
+        "מִדָּה כְּנֶגֶד מִדָּה"
+      ],
+      "po_sugya18": [
+        "אָדָם בִּמְחוּבָּר וְשׁוֹר בְּתָלוּשׁ",
+        "מִקַּל וָחוֹמֶר מִשּׁוֹר",
+        "מָה לְשׁוֹר שֶׁכֵּן מְצֻוֶּוה עַל חֲסִימָתוֹ",
+        "כְּנַפְשְׁךָ"
+      ],
+      "po_sugya19": [
+        "מַהוּ שֶׁיְּהַבְהֵב בָּאוּר",
+        "לֹא יִסְפּוֹת",
+        "תַּרְתֵּי דְּקָבְעָא סְפִיתָא",
+        "כְּעָמִיר גָּרְנָה"
       ]
     }
   },
@@ -6868,7 +6994,9 @@ export const CHAPTERS = [
       "sho_m6",
       "sho_m7",
       "sho_m8",
-      "sho_m9"
+      "sho_m9",
+      "sho_sugya18",
+      "sho_sugya19"
     ],
     "sugyaIds": [
       "sho_sugya1",
@@ -6887,7 +7015,9 @@ export const CHAPTERS = [
       "sho_sugya14",
       "sho_sugya15",
       "sho_sugya16",
-      "sho_sugya17"
+      "sho_sugya17",
+      "sho_sugya18",
+      "sho_sugya19"
     ],
     "units": [
       {
@@ -7065,7 +7195,27 @@ export const CHAPTERS = [
         "id": "sho_beitdin10"
       },
       {
+        "id": "sho_sugya18",
+        "title": "מזוזה בבית שכור"
+      },
+      {
+        "id": "sho_checkpoint18"
+      },
+      {
+        "id": "sho_beitdin18"
+      },
+      {
         "id": "sho_m8"
+      },
+      {
+        "id": "sho_sugya19",
+        "title": "מרחץ בציפורי ושנה מעוברת"
+      },
+      {
+        "id": "sho_checkpoint19"
+      },
+      {
+        "id": "sho_beitdin19"
       },
       {
         "id": "sho_sugya11",
@@ -7196,6 +7346,18 @@ export const CHAPTERS = [
         "מָמוֹנָא בָּעֵינַן",
         "כׇּל פָּחוֹת מִפְּרוּטָה לֹא כְּלוּם הִיא",
         "כּוּלּוֹ בְּעָלָיו בָּעֵינַן"
+      ],
+      "sho_sugya18": [
+        "חוֹבָה עַל הַשּׂוֹכֵר",
+        "לֹא יִטְּלֶנָּה בְּיָדוֹ וְיֵצֵא",
+        "שָׂכַר מִן הַנָּכְרִי",
+        "מַעֲשֶׂה"
+      ],
+      "sho_sugya19": [
+        "נִתְעַבְּרָה הַשָּׁנָה",
+        "לַשָּׁנָה",
+        "לָחֳדָשִׁים",
+        "יַחֲלֹקוּ אֶת חֹדֶשׁ הָעִבּוּר"
       ]
     }
   },
@@ -7232,7 +7394,10 @@ export const CHAPTERS = [
       "mek_m10",
       "mek_m11",
       "mek_m12",
-      "mek_m13"
+      "mek_m13",
+      "mek_sugya16",
+      "mek_sugya17",
+      "mek_sugya18"
     ],
     "sugyaIds": [
       "mek_sugya1",
@@ -7249,7 +7414,10 @@ export const CHAPTERS = [
       "mek_sugya12",
       "mek_sugya13",
       "mek_sugya14",
-      "mek_sugya15"
+      "mek_sugya15",
+      "mek_sugya16",
+      "mek_sugya17",
+      "mek_sugya18"
     ],
     "units": [
       {
@@ -7354,6 +7522,16 @@ export const CHAPTERS = [
         "id": "mek_m9"
       },
       {
+        "id": "mek_sugya16",
+        "title": "חומה, באר ונהר: מי משלם על הדברים המשותפים"
+      },
+      {
+        "id": "mek_checkpoint16"
+      },
+      {
+        "id": "mek_beitdin16"
+      },
+      {
         "id": "mek_sugya9",
         "title": "פשתן וקורות שיקמה"
       },
@@ -7422,6 +7600,16 @@ export const CHAPTERS = [
         "id": "mek_m13"
       },
       {
+        "id": "mek_sugya17",
+        "title": "למה השכיר נשבע ונוטל?"
+      },
+      {
+        "id": "mek_checkpoint17"
+      },
+      {
+        "id": "mek_beitdin17"
+      },
+      {
         "id": "mek_sugya14",
         "title": "כבוד הלווה: גבולות המשכון"
       },
@@ -7430,6 +7618,16 @@ export const CHAPTERS = [
       },
       {
         "id": "mek_beitdin14"
+      },
+      {
+        "id": "mek_sugya18",
+        "title": "מה משאירים לחייב"
+      },
+      {
+        "id": "mek_checkpoint18"
+      },
+      {
+        "id": "mek_beitdin18"
       },
       {
         "id": "mek_sugya15",
@@ -7535,6 +7733,24 @@ export const CHAPTERS = [
         "רַבִּי שִׁמְעוֹן אוֹמֵר עֲשִׁירָה מְמַשְׁכְּנִין",
         "הַחוֹבֵל אֶת הָרֵיחַיִם חַיָּיב מִשּׁוּם שְׁנֵי כֵּלִים",
         "כִּי נֶפֶשׁ הוּא חֹבֵל"
+      ],
+      "mek_sugya16": [
+        "הַכֹּל לְאִיגְלֵי גַפָּא",
+        "רַבָּנַן לָא צְרִיכִי נְטִירוּתָא",
+        "לְכַרְיָא דְפַתְיָא",
+        "תַּתָּאֵי מְסַיְּיעִי עִילָּאֵי"
+      ],
+      "mek_sugya17": [
+        "תַּקָּנוֹת קְבוּעוֹת שָׁנוּ כָּאן",
+        "כְּדֵי חַיָּיו דְּשָׂכִיר",
+        "בַּעַל הַבַּיִת טָרוּד בְּפוֹעֲלִים",
+        "כְּדֵי לְהָפִיס דַּעְתּוֹ"
+      ],
+      "mek_sugya18": [
+        "נוֹתֵן מִטָּה וּמִטָּה וּמַצָּע",
+        "חֲדָא דְּאָכֵיל עֲלַהּ וַחֲדָא דְּזָג עֲלַהּ",
+        "לְבַר מֵהָנֵי תְּלָת",
+        "אַרְבְּעָה גַּרְמִידֵי"
       ]
     }
   },
