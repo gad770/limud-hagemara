@@ -61,6 +61,13 @@ test('every short chapter has a summary and a modern connection for each sugya',
   }
 });
 
+test('every sugya in every chapter has a chassidic insight', async () => {
+  for (const chapter of CHAPTERS) {
+    const data = await content(chapter.id);
+    for (const sid of Object.keys(data.sugyas)) assert.ok(data.chassidic[sid],`${chapter.id}: chassidic ${sid}`);
+  }
+});
+
 test('the standalone Aramaic bundle includes the frequency dictionary and enrichment', async () => {
   const data = await content('aramaic');
   assert.equal(data.stats.entries,453);
