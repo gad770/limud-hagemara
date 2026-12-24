@@ -400,3 +400,64 @@ button.daf-strip:hover{border-color:#80602c}
   #certificatePrintArea, #certificatePrintArea *{visibility:visible}
   #certificatePrintArea{position:absolute; top:0; right:0; width:100%}
 }
+.tb-moves{display:flex; flex-direction:column; gap:12px; margin-top:16px}
+.tb-move{background:#fffdf7; border:1px solid var(--paper-edge); border-right:6px solid var(--tb-c,var(--gold)); border-radius:14px; padding:14px 16px}
+.tb-move h4{margin:0; font-size:25px; font-family:'Frank Ruhl Libre',Georgia,serif; color:var(--ink)}
+.tb-move p{margin:6px 0 0; font-size:21px; color:var(--ink-soft); line-height:1.6}
+.tb-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.tb-chip{font-family:'Frank Ruhl Libre',Georgia,serif; font-size:21px; background:rgba(0,0,0,.04); border:1px solid var(--paper-edge); border-radius:20px; padding:3px 12px; color:var(--ink)}
+.tb-example{margin-top:10px; font-family:'Frank Ruhl Libre',Georgia,serif; font-size:23px; line-height:1.8; color:var(--ink); overflow-wrap:anywhere}
+.tb-example small{display:block; font-family:'Rubik',sans-serif; font-size:18px; color:var(--ink-soft)}
+.tb-quiz-text{font-size:clamp(28px,7vw,40px)}
+mark.tb-mark{background:rgba(216,169,78,.45); color:inherit; border-radius:6px; padding:0 3px}
+.tb-flow{display:flex; flex-direction:column; margin-top:14px}
+.tb-node{position:relative; display:flex; align-items:flex-start; gap:12px; padding:0 0 18px 0}
+.tb-node:not(:last-child)::before{content:''; position:absolute; right:19px; top:40px; bottom:0; width:3px; background:var(--paper-edge)}
+.tb-dot{flex:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:22px; background:#fffdf7; border:3px solid var(--tb-c,var(--gold)); position:relative; z-index:1}
+.tb-node-body{flex:1; min-width:0; padding-top:4px}
+.tb-node-body b{display:block; font-size:22px; color:var(--tb-c,var(--ink))}
+.tb-node-body span{display:block; font-family:'Frank Ruhl Libre',Georgia,serif; font-size:21px; color:var(--ink); line-height:1.6; overflow-wrap:anywhere}
+.tb-mapitem{display:flex; flex-direction:column}
+.unit.tb-open{border-color:var(--gold); background:#fdf1e2; box-shadow:0 0 0 2px rgba(216,169,78,.35)}
+.tb-mapbody{margin:6px 0 4px; padding:4px 14px 14px; background:#fffdf7; border:1px solid var(--paper-edge); border-radius:14px}
+.tb-map-title{font-size:24px; margin-top:10px}
+.tb-map-daf{font-size:19px; color:var(--ink-soft); margin-top:2px}
+.tb-howto{font-size:21px; line-height:1.6; color:var(--ink-soft); margin:10px 0 0}
+.tb-legend{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.tb-lg{display:inline-flex; align-items:center; gap:6px; font-size:19px; border:2px solid var(--tb-c,var(--gold)); border-radius:20px; padding:2px 12px; background:#fffdf7; color:var(--ink)}
+.tb-node-body .tb-label{font-family:'Rubik',sans-serif; font-size:22px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere}
+.tb-node-body .tb-aram{font-size:18px; color:var(--ink-soft); margin-top:2px; line-height:1.5}
+.tb-conclusion{margin-top:6px; padding:12px 14px; border-radius:12px; background:rgba(216,169,78,.14); border:1px dashed var(--gold); font-size:22px; line-height:1.6; color:var(--ink)}
+.tb-og-entry{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:10px 0 6px}
+.tb-og-btn{font-size:22px; padding:10px 18px; min-height:48px}
+.tb-og-tip{font-size:19px; color:var(--ink-soft); line-height:1.5; flex:1 1 220px}
+.tb-og{margin:10px 0 6px; padding:6px 14px 16px; background:#fffdf7; border:1px solid var(--paper-edge); border-radius:14px}
+.tb-og-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px}
+.tb-og-title{font-size:25px}
+.tb-og-close{font-size:19px; padding:8px 14px; min-height:44px}
+.tb-og-sub{font-size:20px; color:var(--ink-soft); margin-top:2px}
+.tb-og-note{font-size:20px; line-height:1.6; color:var(--ink-soft); margin:8px 0 0}
+.tb-og-slots{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+.tb-og-slot{display:flex; align-items:stretch; gap:10px}
+.tb-og-num{flex:none; width:44px; min-height:52px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:22px; background:rgba(0,0,0,.06); color:var(--ink-soft)}
+.tb-og-drop{flex:1; min-width:0; min-height:52px; display:flex; align-items:center; text-align:right; font-family:'Rubik',sans-serif; font-size:21px; line-height:1.5; color:var(--ink-soft); border:2px dashed var(--paper-edge); border-radius:12px; padding:8px 12px; background:transparent; overflow-wrap:anywhere}
+button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2px solid var(--gold)}
+.tb-og-slot.ok .tb-og-num{background:var(--good); color:#fff}
+.tb-og-slot.ok .tb-og-drop{border:2px solid var(--good); background:#e7f1e9; color:#2f5b3d; cursor:default}
+.tb-og-slot.bad .tb-og-num{background:var(--warn); color:#fff}
+.tb-og-slot.bad .tb-og-drop{border:2px solid var(--warn); background:#fdece2; color:#8a4421}
+.tb-og-tick{margin-inline-start:8px; font-weight:700}
+.tb-og-pool{display:flex; flex-direction:column; gap:8px; margin-top:14px; padding:10px; border-radius:12px; background:rgba(0,0,0,.03); min-height:56px}
+.tb-og-card{width:100%; min-height:52px; text-align:right; padding:10px 14px; border-radius:12px; border:1.5px solid var(--gold); background:linear-gradient(180deg,#fff6e0,#fbe9bd); color:var(--ink); font-family:'Rubik',sans-serif; font-size:21px; line-height:1.5; cursor:pointer; overflow-wrap:anywhere}
+.tb-og-card:active{transform:scale(.99)}
+.tb-og-card:disabled{opacity:.6; cursor:default}
+.tb-og-empty{font-size:20px; color:var(--ink-soft); padding:8px 4px}
+@media (prefers-reduced-motion:no-preference){ .tb-og-slot.bad .tb-og-drop{animation:tbOgShake .45s ease} }
+@keyframes tbOgShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-width:520px){
+  .tb-og{padding:4px 8px 12px; margin-inline:-6px}
+  .tb-og-title{font-size:22px}
+  .tb-og-num{width:36px}
+  .tb-og-drop,.tb-og-card{font-size:19px; padding:8px 10px}
+  .tb-og-note{font-size:19px}
+}

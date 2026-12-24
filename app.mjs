@@ -614,6 +614,14 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   try{ activeChapterId = localStorage.getItem(ACTIVE_CHAPTER_KEY) || 'hamafkid'; }catch(e){}
   if(!CHAPTERS.some(function(c){ return c.id === activeChapterId; })){ activeChapterId = 'hamafkid'; }
   function activeChapter(){ return CHAPTERS.filter(function(c){ return c.id === activeChapterId; })[0]; }
+  function chapterFull(ch){
+    var m = /^(.*?)\s*\(פרק ([^)]*)\)\s*$/.exec(ch.title);
+    return m ? ('פרק ' + m[1] + ' (' + m[2] + ')') : ('פרק ' + ch.title);
+  }
+  function renderBrandMark(){
+    var el = document.getElementById('brandChapter');
+    if(el) el.textContent = 'בבא מציעא · ' + chapterFull(activeChapter());
+  }
   function activeUnits(){ return chapterData.get(activeChapterId)?.units || activeChapter().units; }
   function readStudyBookmark(){
     try{ return JSON.parse(localStorage.getItem(STUDY_BOOKMARK_KEY)||'null'); }catch(e){ return null; }
@@ -830,8 +838,17 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     '"תיקו" — המילה שהגמרא משתמשת בה כששאלה נשארת פתוחה בלי פתרון — מופיעה כמה פעמים לאורך הפרק הזה, ואפילו בסופו ממש.',
     'כל סוגיה בפרק מתחילה בדרך כלל משאלה אמיתית שחכם אחד שאל חכם אחר — לפעמים לפני יותר מ-1,500 שנה!'
   ];
+  function chapterStaticFacts(){
+    var ch = activeChapter();
+    var f = STATIC_FACTS.slice();
+    if(ch.id === 'hamafkid') return f;
+    f[0] = 'מסכת בבא מציעא היא אחת משלוש ה"בבות" הגדולות (קמא, מציעא, בתרא) שבמקור היו מסכת אחת ענקית!';
+    f[2] = 'הפרק שלכם (' + chapterFull(ch) + ') נמצא ב' + ch.range + ' — כל דף בו הוא עולם שלם!';
+    f.splice(1, 1);
+    return f;
+  }
   function getFactPool(){
-    var pool = STATIC_FACTS.slice();
+    var pool = chapterStaticFacts();
     learnedDictionary().forEach(function(w){
       pool.push('ידעתם שהמילה "'+displayText(w.term)+'" אומרת "'+w.meaning+'"?');
     });
@@ -1289,6 +1306,15 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(!step.extraChoice) return step.choices;
     return currentAdaptiveLevel() >= 50 ? step.choices.concat([step.extraChoice]) : step.choices;
   }
+  // display-only: strips the author-metadata parenthetical "(אין בסיס ...)" (and the space before it) from a choice string
+  function cleanChoiceText(s){
+    return (typeof s === 'string') ? s.replace(/\s*\(אין בסיס[^)]*\)/g, '').trim() : s;
+  }
+  // builds a shuffled array of {text, isCorrect} from raw choice strings + the correct index
+  function buildShownChoices(rawList, correctIdx){
+    return shuffleArr(rawList.map(function(t, i){ return {text: cleanChoiceText(t), isCorrect: i === correctIdx}; }));
+  }
+  function getShownChoices(step){ return buildShownChoices(getDisplayChoices(step), step.correct); }
   document.getElementById('btnDifficulty').addEventListener('click', function(){
     difficultyMode = difficultyMode === 'advanced' ? 'beginner' : 'advanced';
     try{ localStorage.setItem(pKey('gemaraDifficulty'), difficultyMode); }catch(e){}
@@ -1374,7 +1400,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   ['btnTip','btnDict','btnAramDict','btnBadges'].forEach(function(id){
     document.getElementById(id).addEventListener('click',function(){ studyMenu.close(); });
   });
-  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow'];
+  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox'];
   function show(view){
     if((view === 'parent-dashboard' || view === 'parentquiz') && !parentUnlocked){ openParentLock(false); return; }
     if(parentUnlocked && ['parent-dashboard','parent-lock','parentquiz'].indexOf(view) === -1) clearParentAccess();
@@ -1420,6 +1446,25 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
   }
 
+  function daysBetween(a, b){
+    var da = new Date(a+'T00:00:00'), db2 = new Date(b+'T00:00:00');
+    return Math.round((db2-da)/86400000);
+  }
+  function renderWeeklySummary(){
+    var el = document.getElementById('homeWeekly');
+    if(!el) return;
+    var today = todayStr();
+    var daysSinceShown = meta.lastWeeklySummaryDate ? daysBetween(meta.lastWeeklySummaryDate, today) : 999;
+    if(daysSinceShown < 7){ el.hidden = true; return; }
+    var log = meta.activeDatesLog || [];
+    var weekStart = dateStr(addDays(new Date(), -6));
+    var activeInWindow = log.filter(function(d){ return d >= weekStart && d <= today; });
+    if(activeInWindow.length === 0){ el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<b>📊 סיכום שבועי להורים:</b> בשבוע האחרון היו '+activeInWindow.length+' ימי תרגול מתוך 7, עם רצף נוכחי של 🔥 '+meta.streak+' ימים ו-🪙 '+meta.coins+' מטבעות סה״כ.';
+    meta.lastWeeklySummaryDate = today;
+    saveMeta();
+  }
   function renderTop(){
     checkBadges();
     renderHomeBadgeBanner();
@@ -1428,7 +1473,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('starCount').textContent = totalStars();
     document.getElementById('coinCount').textContent = meta.coins;
     document.getElementById('streakCount').textContent = meta.streak;
-    document.getElementById('brandChapter').textContent = 'בבא מציעא · פרק '+activeChapter().title;
+    renderBrandMark();
     var openUnits = activeUnits().filter(function(u){return !u.locked;});
     var doneCount = openUnits.filter(function(u){return progress[u.id] && progress[u.id].mastered;}).length;
     var pct = openUnits.length ? Math.round(100*doneCount/openUnits.length) : 0;
@@ -1457,6 +1502,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
     renderHomeChallengeButtons();
     document.getElementById('homeDafStatus').textContent = 'פרק '+activeChapter().title+' · '+chapterStudyText();
+    renderWeeklySummary();
     renderHomeFact();
     renderHomeChabadDate();
   }
@@ -1480,7 +1526,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
 
   function renderMap(){
     renderChapterSwitcher();
-    document.getElementById('mapChapterTitle').textContent = 'פרק ' + activeChapter().title;
+    document.getElementById('mapChapterTitle').textContent = chapterFull(activeChapter());
     var list = document.getElementById('unitList');
     list.innerHTML = '';
     if(!chapterData.has(activeChapterId)) return;
@@ -1519,11 +1565,11 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(idx < 0) return null;
     for(var j=idx-1; j>=0; j--){
       var uid = units[j].id;
-      if(/^(em_)?sugya\d+$/.test(uid) && progress[uid] && progress[uid].mastered){ return uid; }
+      if(/^([a-z]+_)?sugya\d+$/.test(uid) && progress[uid] && progress[uid].mastered){ return uid; }
     }
     return null;
   }
-  var prOnDone = null, prStep = null, prAnswered = false;
+  var prOnDone = null, prStep = null, prAnswered = false, prShown = [];
   function startPrerefresh(prevSugyaId, onDone){
     var data = SUGYA_BY_ID[prevSugyaId];
     if(!data || !data.steps || !data.steps.length){ onDone(); return; }
@@ -1536,9 +1582,10 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('btnPrNext').hidden = true;
     var box = document.getElementById('prChoices');
     box.innerHTML = '';
-    getDisplayChoices(prStep).forEach(function(choiceText, i){
+    prShown = getShownChoices(prStep);
+    prShown.forEach(function(ch, i){
       var b = document.createElement('button');
-      b.className = 'choice'; b.textContent = choiceText;
+      b.className = 'choice'; b.textContent = ch.text;
       b.addEventListener('click', function(){ answerPrerefresh(i, box); });
       box.appendChild(b);
     });
@@ -1547,17 +1594,17 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function answerPrerefresh(i, box){
     if(prAnswered) return;
     prAnswered = true;
-    var correct = (i === prStep.correct);
+    var correct = !!prShown[i].isCorrect;
     adjustAdaptiveLevel(correct);
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
-      if(idx === prStep.correct) btn.classList.add('correct');
+      if(prShown[idx].isCorrect) btn.classList.add('correct');
       else if(idx === i) btn.classList.add('wrong');
     });
     var banner = document.getElementById('prBanner');
     banner.hidden = false;
     banner.className = 'banner ' + (correct ? 'great' : 'retry');
-    banner.textContent = correct ? '✓ זוכרים מצוין!' : ('התשובה: "'+prStep.choices[prStep.correct]+'"');
+    banner.textContent = correct ? '✓ זוכרים מצוין!' : ('התשובה: "'+cleanChoiceText(prStep.choices[prStep.correct])+'"');
     document.getElementById('btnPrNext').hidden = false;
   }
   function finishPrerefresh(){
@@ -1580,7 +1627,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
   function openLoadedUnit(id,saved){
     if(!saved) saveStudyBookmark(id);
-    if(!saved && /^(em_)?sugya\d+$/.test(id)){
+    if(!saved && /^([a-z]+_)?sugya\d+$/.test(id)){
       var prevId = findPreviousMasteredSugyaId(id);
       if(prevId){
         startPrerefresh(prevId, function(){ openUnitActual(id); });
@@ -1785,7 +1832,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('lessonEyebrow').textContent = line.title;
     document.getElementById('lessonTitle').textContent = 'תרגם את המשפט במילים שלך';
     document.getElementById('lessonText').textContent = displayText(line.text);
-    document.getElementById('lessonSource').textContent = line.source || 'בבא מציעא, דף לג ע״ב — פרק המפקיד';
+    document.getElementById('lessonSource').textContent = line.source || (activeChapter().range + ' — ' + chapterFull(activeChapter()));
     document.getElementById('lessonInput').value = '';
     document.getElementById('lessonBanner').hidden = true;
     document.getElementById('lessonChecklist').hidden = true;
@@ -1848,7 +1895,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnLessonExit').addEventListener('click', function(){ show('map'); });
 
   // ---------- sugya (guided Gemara question & answer) ----------
-  var currentSugya = null, sugyaIdx = 0, sugyaCorrectCount = 0, sugyaAnswered = false, sugyaStepState = [];
+  var currentSugya = null, sugyaIdx = 0, sugyaCorrectCount = 0, sugyaAnswered = false, sugyaStepState = [], sugyaShownByIdx = [];
   var sugyaCurrentTranslation = '', sugyaMissedWords = [];
 
   // ---------- ungraded self-translation word-check (heuristic, never graded strictly) ----------
@@ -1973,7 +2020,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnWordRecapContinue').addEventListener('click', function(){ proceedToQuickCheckThenReflect(); });
 
   // ---------- quick check (immediate retrieval practice right after finishing a sugya) ----------
-  var qcQuestions = [], qcIdx = 0, qcCorrect = 0, qcAnswered = false, qcOnDone = null;
+  var qcQuestions = [], qcIdx = 0, qcCorrect = 0, qcAnswered = false, qcOnDone = null, qcShown = [];
   function startQuickCheck(sugyaData, onDone){
     qcOnDone = onDone;
     qcQuestions = shuffleArr(sugyaData.steps.slice()).slice(0, Math.min(2, sugyaData.steps.length));
@@ -1992,9 +2039,10 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('btnQcNext').hidden = true;
     var box = document.getElementById('qcChoices');
     box.innerHTML = '';
-    getDisplayChoices(step).forEach(function(choiceText, i){
+    qcShown = getShownChoices(step);
+    qcShown.forEach(function(ch, i){
       var b = document.createElement('button');
-      b.className = 'choice'; b.textContent = choiceText;
+      b.className = 'choice'; b.textContent = ch.text;
       b.addEventListener('click', function(){ answerQuickCheck(i, step, box); });
       box.appendChild(b);
     });
@@ -2002,18 +2050,18 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function answerQuickCheck(i, step, box){
     if(qcAnswered) return;
     qcAnswered = true;
-    var correct = (i === step.correct);
+    var correct = !!qcShown[i].isCorrect;
     if(correct) qcCorrect++;
     adjustAdaptiveLevel(correct);
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
-      if(idx === step.correct) btn.classList.add('correct');
+      if(qcShown[idx].isCorrect) btn.classList.add('correct');
       else if(idx === i) btn.classList.add('wrong');
     });
     var banner = document.getElementById('qcBanner');
     banner.hidden = false;
     banner.className = 'banner ' + (correct ? 'great' : 'retry');
-    banner.textContent = correct ? '✓ מצוין, זה נטמע!' : ('לא בדיוק — התשובה: "'+step.choices[step.correct]+'"');
+    banner.textContent = correct ? '✓ מצוין, זה נטמע!' : ('לא בדיוק — התשובה: "'+cleanChoiceText(step.choices[step.correct])+'"');
     document.getElementById('btnQcNext').hidden = false;
   }
   document.getElementById('btnQcNext').addEventListener('click', function(){ qcIdx++; renderQuickCheck(); });
@@ -2121,19 +2169,22 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     sugyaIdx = 0; sugyaCorrectCount = 0;
     sugyaMissedWords = [];
     sugyaStepState = sugyaData.steps.map(function(){ return null; });
+    sugyaShownByIdx = [];
     if(Number.isInteger(saved?.step) && saved.step >= 0 && saved.step < sugyaData.steps.length){
       sugyaIdx = saved.step;
       if(Array.isArray(saved.answers)){
         sugyaStepState = sugyaData.steps.map(function(question,i){
           var entry = saved.answers[i];
           if(!Number.isInteger(entry?.choice) || entry.choice < -1 || entry.choice >= question.choices.length) return null;
-          var skipped = entry.choice === -1, correct = !skipped && entry.choice === question.correct;
+          var choicesUsed = (Array.isArray(entry.shown) && entry.shown.length) ? entry.shown :
+            getDisplayChoices(question).map(function(t,j){ return {text:cleanChoiceText(t), isCorrect:j === question.correct}; });
+          var skipped = entry.choice === -1, correct = !skipped && !!(choicesUsed[entry.choice] && choicesUsed[entry.choice].isCorrect);
           var translation = typeof entry.translation === 'string' ? entry.translation : '';
           var wordCheck = checkStepTranslation(translation,wordsInStepText(question));
           wordCheck.missed.forEach(function(w){ if(!sugyaMissedWords.includes(w.term)) sugyaMissedWords.push(w.term); });
           if(correct) sugyaCorrectCount++;
           return {chosenIndex:entry.choice,correct:correct,skipped:skipped,bannerText:correct ? pick(GREAT) : null,
-            choicesUsed:getDisplayChoices(question),wordCheck:wordCheck,translation:translation};
+            choicesUsed:choicesUsed,wordCheck:wordCheck,translation:translation};
         });
       }
     }
@@ -2145,6 +2196,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var bridge = document.getElementById('sugyaBridge');
     if(sugyaData.bridge){ bridge.hidden = false; bridge.textContent = '🔗 ' + sugyaData.bridge; }
     else bridge.hidden = true;
+    tbOnStartSugya();
     renderSugyaStep();
     if(typeof saved?.draft === 'string' && !sugyaAnswered){
       document.getElementById('sugyaTranslateInput').value = saved.draft;
@@ -2154,7 +2206,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function saveSugyaBookmark(stage){
     saveStudyBookmark(currentSugya.id,{
       stage:stage,step:Math.min(sugyaIdx,currentSugya.steps.length-1),draft:document.getElementById('sugyaTranslateInput').value,
-      answers:sugyaStepState.map(function(answer){ return answer && {choice:answer.chosenIndex,translation:answer.translation}; })
+      answers:sugyaStepState.map(function(answer){ return answer && {choice:answer.chosenIndex,translation:answer.translation,shown:answer.choicesUsed}; })
     });
   }
   document.getElementById('sugyaTranslateInput').addEventListener('input',function(){ saveSugyaBookmark('sugya'); });
@@ -2175,12 +2227,19 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('sugyaSource').textContent = currentSugya['source'+step.source] || currentSugya.source33b;
     document.getElementById('sugyaQuestion').textContent = step.question;
     document.getElementById('btnSugyaPrev').hidden = sugyaIdx === 0;
-    var choicesList = state ? state.choicesUsed : getDisplayChoices(step);
+    var choicesList;
+    if(state){ choicesList = state.choicesUsed; }
+    else {
+      // shown order is decided once per step and reused on re-render (unless the number of choices changed, e.g. adaptive level crossed 50)
+      var cached = sugyaShownByIdx[sugyaIdx];
+      if(!cached || cached.length !== getDisplayChoices(step).length){ cached = getShownChoices(step); sugyaShownByIdx[sugyaIdx] = cached; }
+      choicesList = cached;
+    }
     var box = document.getElementById('sugyaChoices');
     box.innerHTML = '';
-    choicesList.forEach(function(choiceText, i){
+    choicesList.forEach(function(ch, i){
       var b = document.createElement('button');
-      b.className = 'choice'; b.textContent = choiceText;
+      b.className = 'choice'; b.textContent = ch.text;
       b.addEventListener('click', function(){ answerSugya(i, box, choicesList); });
       box.appendChild(b);
     });
@@ -2201,6 +2260,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       document.getElementById('sugyaTranslateBox').hidden = false;
       document.getElementById('sugyaQABlock').hidden = true;
     }
+    tbOnRenderStep();
   }
   document.getElementById('btnSugyaTranslateContinue').addEventListener('click', function(){
     var typed = document.getElementById('sugyaTranslateInput').value.trim();
@@ -2213,15 +2273,16 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('sugyaQABlock').hidden = false;
   });
   function reviewSugyaState(step, state, box){
+    tbShowContentQ(true);
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
-      if(idx === step.correct) btn.classList.add('correct');
+      if(state.choicesUsed[idx] && state.choicesUsed[idx].isCorrect) btn.classList.add('correct');
       else if(idx === state.chosenIndex) btn.classList.add('wrong');
     });
     var banner = document.getElementById('sugyaBanner');
     banner.hidden = false;
     banner.className = 'banner ' + (state.correct ? 'great' : (state.skipped ? 'good' : 'retry'));
-    banner.textContent = state.correct ? state.bannerText : (state.skipped ? ('דילגתם על השאלה הזו — התשובה הייתה: "' + step.choices[step.correct] + '"') : ('כמעט — התשובה הנכונה: "' + step.choices[step.correct] + '"'));
+    banner.textContent = state.correct ? state.bannerText : (state.skipped ? ('דילגתם על השאלה הזו — התשובה הייתה: "' + cleanChoiceText(step.choices[step.correct]) + '"') : ('כמעט — התשובה הנכונה: "' + cleanChoiceText(step.choices[step.correct]) + '"'));
     var explainEl = document.getElementById('sugyaExplain');
     explainEl.hidden = false;
     explainEl.innerHTML = '<b>למה? </b>' + step.explain;
@@ -2234,7 +2295,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(sugyaAnswered) return;
     sugyaAnswered = true;
     var step = currentSugya.steps[sugyaIdx];
-    var correct = (i === step.correct);
+    var correct = !!(choicesList[i] && choicesList[i].isCorrect);
     var bannerText = correct ? pick(GREAT) : null;
     var wordCheck = checkStepTranslation(sugyaCurrentTranslation, wordsInStepText(step));
     wordCheck.missed.forEach(function(w){
@@ -2260,7 +2321,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
         sugyaAnswered = true;
         var step = currentSugya.steps[sugyaIdx];
         var box = document.getElementById('sugyaChoices');
-        var choicesList = getDisplayChoices(step);
+        var choicesList = sugyaShownByIdx[sugyaIdx] || getShownChoices(step);
         var wordCheck = checkStepTranslation(sugyaCurrentTranslation, wordsInStepText(step));
         sugyaStepState[sugyaIdx] = {chosenIndex:-1, correct:false, bannerText:null, choicesUsed:choicesList, wordCheck:wordCheck, skipped:true, translation:sugyaCurrentTranslation};
         saveSugyaBookmark('sugya');
@@ -2295,6 +2356,712 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       }
     );
   });
+  // ---------- learner's toolbox: the recurring moves of a sugya, and an optional role tag per step ----------
+  var TB_ORDER = ['makor','sheela','kushya','terutz','raaya','dchiya','siyum'];
+  var TB_ROLES = {
+    makor:{name:'מקור', icon:'📜', color:'#8a6d3b', explain:'המקום שממנו יוצאים לדרך: משנה, ברייתא, סיפור מעשה, או מה שאמר חכם.', signals:['מתני׳','תנו רבנן','תניא','איתמר','אמר רב… / אמר רבי…','ההוא גברא (סיפור)']},
+    sheela:{name:'שאלה', icon:'❓', color:'#3d6fa8', explain:'הגמרא שואלת משהו שעוד לא ברור — למה? מאיפה? מה ההבדל?', signals:['מאי טעמא','מנא הני מילי','איבעיא להו','היכי דמי','מאי בינייהו','מאי קא משמע לן','וממאי']},
+    kushya:{name:'קושיה', icon:'⚔️', color:'#b5543a', explain:'מביאים משהו שסותר את מה שנאמר — ״אבל זה לא מסתדר!״', signals:['מיתיבי','איתיביה','מתיב','מתקיף לה','ורמינהי','והא תניא','והאמר','ואם איתא','אי הכי']},
+    terutz:{name:'תירוץ', icon:'🔑', color:'#4f8a5b', explain:'מיישבים את הקושיה או עונים על השאלה — ״זה כן מסתדר, כי…״', signals:['הכא במאי עסקינן','לא קשיא','כאן… כאן…','אמר לך','צריכא','לא צריכא','אוקימנא']},
+    raaya:{name:'ראיה', icon:'🔍', color:'#7a5aa6', explain:'מביאים הוכחה שמחזקת את הדברים.', signals:['תא שמע','שמע מינה','תניא כוותיה','דיקא נמי','איתמר נמי','הכי נמי מסתברא']},
+    dchiya:{name:'דחייה', icon:'✋', color:'#a0702a', explain:'מראים שהוכחה או השוואה לא באמת עובדות — ״זה שונה!״', signals:['דילמא','מי דמי','שאני התם','ולא היא','ליכא למשמע מינה']},
+    siyum:{name:'סיום', icon:'🏁', color:'#2c2111', explain:'איך הדיון נגמר: הדעה נדחתה (תיובתא), השאלה נשארה פתוחה (תיקו), או שנפסקה הלכה.', signals:['תיובתא','תיקו','הלכתא / והלכתא']}
+  };
+  var TB_EXAMPLES = {
+    makor:{id:'sugya6', step:0, cue:'אמר רב הונא'},
+    sheela:{id:'sugya6', step:1, cue:'מאי טעמא'},
+    kushya:{id:'sugya1', step:3, cue:'מתקיף לה', upTo:'שלא בא לעולם'},
+    terutz:{id:'sugya4', step:2, cue:'אמר לך', upTo:'מי אלימא ממתניתין'},
+    raaya:{id:'sugya4', step:0, cue:'תניא כוותיה', upTo:'ונגנבה'},
+    dchiya:{id:'sugya4', step:3, cue:'מי דמי'},
+    siyum:{id:'sugya10', step:1, cue:'והלכתא'}
+  };
+  var TB_QUIZ = [
+    {kind:'word', word:'מיתיבי', role:'kushya'},
+    {kind:'word', word:'תא שמע', role:'raaya'},
+    {kind:'word', word:'תיקו', role:'siyum'},
+    {kind:'word', word:'מאי טעמא', role:'sheela'},
+    {kind:'word', word:'הכא במאי עסקינן', role:'terutz'},
+    {kind:'snip', id:'sugya10', step:0, role:'makor'},
+    {kind:'snip', id:'sugya9', step:3, role:'dchiya'},
+    {kind:'snip', id:'sugya21', step:0, upTo:'וחייב', role:'kushya'}
+  ];
+
+  function tbSeenKey(){ return pKey('gemaraToolboxSeen'); }
+  function tbIsNikud(c){ return /[֑-ׇ]/.test(c); }
+  // nikud-insensitive search of cue inside the displayed text; returns [start,end) in that text
+  function tbFindSpan(disp, cue){
+    if(!cue) return null;
+    var plain = '', map = [];
+    for(var i=0;i<disp.length;i++){ var c = disp.charAt(i); if(tbIsNikud(c)) continue; plain += c; map.push(i); }
+    var needle = stripNikud(cue);
+    var k = plain.indexOf(needle);
+    if(k < 0 || !needle.length) return null;
+    var e = map[k + needle.length - 1] + 1;
+    while(e < disp.length && tbIsNikud(disp.charAt(e))) e++;
+    return [map[k], e];
+  }
+  function tbFillMarked(el, disp, cue){
+    var sp = tbFindSpan(disp, cue);
+    el.textContent = '';
+    if(!sp){ el.textContent = disp; return; }
+    el.appendChild(document.createTextNode(disp.slice(0, sp[0])));
+    var m = document.createElement('mark'); m.className = 'tb-mark'; m.textContent = disp.slice(sp[0], sp[1]);
+    el.appendChild(m);
+    el.appendChild(document.createTextNode(disp.slice(sp[1])));
+  }
+  function tbSnippet(text, upTo){
+    var disp = displayText(text);
+    if(!upTo) return disp;
+    var sp = tbFindSpan(disp, upTo);
+    return sp ? disp.slice(0, sp[1]) : disp;
+  }
+  function tbSugyaTitle(id){
+    var t = null;
+    CHAPTERS.forEach(function(ch){ (ch.units||[]).forEach(function(u){ if(!t && u.id === id) t = u.title; }); });
+    return t || id;
+  }
+  function tbOptions(correct, exclude){
+    var others = TB_ORDER.filter(function(r){ return r !== correct && r !== exclude; });
+    return shuffleArr([correct].concat(shuffleArr(others.slice()).slice(0,3)));
+  }
+  function tbRoleLabel(r){ return TB_ROLES[r].icon + ' ' + TB_ROLES[r].name; }
+
+  // ---- role question inside the sugya flow (never affects stars, coins or mastery) ----
+  var tbRoleState = [];
+  function tbShowContentQ(on){
+    document.getElementById('sugyaQuestion').hidden = !on;
+    document.getElementById('sugyaChoices').hidden = !on;
+  }
+  function tbOnStartSugya(){
+    tbRoleState = [];
+    var seen = false;
+    try{ seen = !!localStorage.getItem(tbSeenKey()); }catch(e){}
+    document.getElementById('sugyaToolboxOffer').hidden = seen;
+  }
+  function tbOnRenderStep(){
+    var step = currentSugya.steps[sugyaIdx];
+    var block = document.getElementById('sugyaRoleBlock');
+    tbShowContentQ(true);
+    if(!step || !step.role){ block.hidden = true; return; }
+    var rs = tbRoleState[sugyaIdx];
+    if(rs){
+      tbRenderRoleReview(step, rs);
+      block.hidden = false;
+      tbFillMarked(document.getElementById('sugyaText'), displayText(step.text), step.roleCue);
+    } else {
+      block.hidden = true;
+    }
+  }
+  function tbStartRoleQuestion(step){
+    var opts = tbOptions(step.role, step.role2);
+    var box = document.getElementById('sugyaRoleChoices');
+    box.innerHTML = '';
+    opts.forEach(function(r, i){
+      var b = document.createElement('button');
+      b.className = 'choice'; b.textContent = tbRoleLabel(r);
+      b.addEventListener('click', function(){ tbAnswerRole(step, opts, i); });
+      box.appendChild(b);
+    });
+    document.getElementById('sugyaRoleBanner').hidden = true;
+    document.getElementById('sugyaRoleBlock').hidden = false;
+    tbShowContentQ(false);
+  }
+  function tbRoleFeedback(step, rs){
+    var t = (rs.correct ? '✅ נכון! זה שלב של ' : 'כמעט — זה שלב של ') + tbRoleLabel(step.role) + '.';
+    if(step.role2) t += ' (יש בו גם ' + tbRoleLabel(step.role2) + '.)';
+    if(step.roleCue) t += ' מילות הסימן: ״' + step.roleCue + '״ — הן מסומנות בטקסט למעלה.';
+    if(step.roleWhy) t += ' ' + step.roleWhy;
+    return t;
+  }
+  function tbRenderRoleReview(step, rs){
+    var box = document.getElementById('sugyaRoleChoices');
+    box.innerHTML = '';
+    rs.opts.forEach(function(r){
+      var b = document.createElement('button');
+      b.className = 'choice'; b.textContent = tbRoleLabel(r); b.disabled = true;
+      if(r === step.role) b.classList.add('correct');
+      else if(r === rs.chosen) b.classList.add('wrong');
+      box.appendChild(b);
+    });
+    var banner = document.getElementById('sugyaRoleBanner');
+    banner.hidden = false;
+    banner.className = 'banner ' + (rs.correct ? 'great' : 'good');
+    banner.textContent = tbRoleFeedback(step, rs);
+  }
+  function tbAnswerRole(step, opts, i){
+    if(tbRoleState[sugyaIdx]) return;
+    var chosen = opts[i];
+    tbRoleState[sugyaIdx] = {opts:opts, chosen:chosen, correct: chosen === step.role};
+    tbRenderRoleReview(step, tbRoleState[sugyaIdx]);
+    tbFillMarked(document.getElementById('sugyaText'), displayText(step.text), step.roleCue);
+    tbShowContentQ(true);
+  }
+  document.getElementById('btnSugyaTranslateContinue').addEventListener('click', function(){
+    if(document.getElementById('sugyaQABlock').hidden) return;
+    var step = currentSugya && currentSugya.steps[sugyaIdx];
+    if(!step || !step.role || tbRoleState[sugyaIdx] || sugyaStepState[sugyaIdx]) return;
+    tbStartRoleQuestion(step);
+  });
+
+  // ---- sugya flow map ----
+  function tbSugyaHasRoles(s){ return !!(s && s.steps && s.steps.some(function(st){ return st.role; })); }
+  function tbFirstWords(text, n){
+    var w = displayText(text).replace(/\s+/g,' ').trim().split(' ');
+    return w.length > n ? w.slice(0, n).join(' ') + ' …' : w.join(' ');
+  }
+  function tbSugyaDaf(s){
+    try{
+      var stp = s.steps || [];
+      if(!stp.length) return '';
+      var a = s['source' + stp[0].source] || '';
+      var b = s['source' + stp[stp.length-1].source] || '';
+      if(!a) return '';
+      if(!b || a === b) return a;
+      var pre = 'בבא מציעא, ';
+      var A = a.indexOf(pre) === 0 ? a.slice(pre.length) : a;
+      var B = (b.indexOf(pre) === 0 ? b.slice(pre.length) : b).replace(/^דף\s*/, '');
+      if(A.indexOf(B) >= 0) return a;
+      return pre + A + ' – ' + B;
+    }catch(e){ return ''; }
+  }
+  function tbRenderFlowMap(container, s){
+    container.innerHTML = '';
+    var wrap = document.createElement('div'); wrap.className = 'tb-map';
+    var h = document.createElement('h3'); h.className = 'tb-map-title';
+    h.textContent = '🗺️ מפת הסוגיה: ' + tbSugyaTitle(s.id);
+    wrap.appendChild(h);
+    var daf = tbSugyaDaf(s);
+    if(daf){ var dl = document.createElement('div'); dl.className = 'tb-map-daf'; dl.textContent = daf; wrap.appendChild(dl); }
+    var how = document.createElement('p'); how.className = 'tb-howto';
+    how.textContent = 'כל עיגול הוא שלב אחד בדיון, לפי הסדר מלמעלה למטה. האייקון והצבע מראים מה הגמרא עושה בשלב הזה, והשורה שמתחת מסבירה במילים פשוטות מה נאמר.';
+    wrap.appendChild(how);
+    var nodes = [], used = {}, prevKey = null;
+    s.steps.forEach(function(st){
+      if(!st.role){ prevKey = null; return; }
+      var key = st.text + '|' + st.role + '|' + (st.role2 || '') + '|' + (st.roleLabel || '');
+      if(key === prevKey) return;
+      prevKey = key;
+      nodes.push(st);
+      used[st.role] = 1; if(st.role2) used[st.role2] = 1;
+    });
+    var legend = document.createElement('div'); legend.className = 'tb-legend';
+    TB_ORDER.forEach(function(r){
+      if(!used[r]) return;
+      var chip = document.createElement('span'); chip.className = 'tb-lg';
+      chip.style.setProperty('--tb-c', TB_ROLES[r].color);
+      chip.textContent = TB_ROLES[r].icon + ' ' + TB_ROLES[r].name;
+      legend.appendChild(chip);
+    });
+    wrap.appendChild(legend);
+    var flow = document.createElement('div'); flow.className = 'tb-flow';
+    nodes.forEach(function(st){
+      var R = TB_ROLES[st.role];
+      var node = document.createElement('div'); node.className = 'tb-node';
+      node.style.setProperty('--tb-c', R.color);
+      var dot = document.createElement('div'); dot.className = 'tb-dot'; dot.textContent = R.icon;
+      var body = document.createElement('div'); body.className = 'tb-node-body';
+      var b = document.createElement('b'); b.textContent = R.name + (st.role2 ? (' + ' + TB_ROLES[st.role2].name) : '');
+      body.appendChild(b);
+      var aram = tbFirstWords(st.text, 7);
+      if(st.roleLabel){
+        var lab = document.createElement('span'); lab.className = 'tb-label'; lab.textContent = st.roleLabel;
+        var ar = document.createElement('span'); ar.className = 'tb-aram'; ar.textContent = 'בגמרא: ' + aram;
+        body.appendChild(lab); body.appendChild(ar);
+      } else {
+        var sp = document.createElement('span'); sp.textContent = aram;
+        body.appendChild(sp);
+      }
+      node.appendChild(dot); node.appendChild(body);
+      flow.appendChild(node);
+    });
+    wrap.appendChild(flow);
+    if(s.mapConclusion){
+      var cc = document.createElement('div'); cc.className = 'tb-conclusion';
+      var cb = document.createElement('b'); cb.textContent = 'בסיכום: ';
+      cc.appendChild(cb); cc.appendChild(document.createTextNode(s.mapConclusion));
+      wrap.appendChild(cc);
+    }
+    container.appendChild(wrap);
+  }
+  function tbSetupSummaryFlow(s){
+    var row = document.getElementById('summaryFlowRow');
+    var box = document.getElementById('summaryFlowMap');
+    box.hidden = true; box.innerHTML = '';
+    row.hidden = !tbSugyaHasRoles(s);
+    tbSummarySugya = s;
+    tbOgSetupSummary(s);
+  }
+  var tbSummarySugya = null;
+  document.getElementById('btnSummaryFlow').addEventListener('click', function(){
+    var box = document.getElementById('summaryFlowMap');
+    if(!box.hidden){ box.hidden = true; return; }
+    if(tbSummarySugya){ tbRenderFlowMap(box, tbSummarySugya); box.hidden = false; }
+  });
+
+  // ---- "order the sugya" game: rebuild the flow of an argument from the plain-Hebrew step labels (practice only) ----
+  var TB_OG_HINTS = {
+    makor:'כאן מביאים את הדברים שעליהם הדיון בנוי — משנה, ברייתא או דברי חכם. מקור בא לפני מה שמגיב אליו.',
+    sheela:'כאן הגמרא שואלת על משהו שנאמר קודם — שאלה באה אחרי שיש על מה לשאול.',
+    kushya:'קושיה באה רק אחרי שהוצג מה שמקשים עליו.',
+    terutz:'תירוץ בא מיד אחרי הקושיה או השאלה שהוא עונה עליה.',
+    raaya:'הוכחה באה אחרי הדעה שהיא אמורה לחזק.',
+    dchiya:'דחייה באה אחרי ההוכחה או ההשוואה שהיא דוחה.',
+    siyum:'הסיום נשאר לסוף — אחרי שכל הדיון כבר נאמר.'
+  };
+  function tbOgKey(){ return pKey('gemaraOrderGameDone'); }
+  function tbOgDoneMap(){
+    try{
+      var m = JSON.parse(localStorage.getItem(tbOgKey()) || '{}');
+      return (m && typeof m === 'object') ? m : {};
+    }catch(e){ return {}; }
+  }
+  function tbOgIsDone(id){ return !!tbOgDoneMap()[id]; }
+  function tbOgMarkDone(id){
+    try{ var m = tbOgDoneMap(); m[id] = 1; localStorage.setItem(tbOgKey(), JSON.stringify(m)); }catch(e){}
+  }
+  // the playable cards of a sugya: tagged steps that have a plain-Hebrew label (consecutive identical labels merged)
+  function tbOgNodes(s){
+    var out = [], prev = null;
+    ((s && s.steps) || []).forEach(function(stp){
+      if(!stp.role || !stp.roleLabel){ prev = null; return; }
+      if(stp.roleLabel === prev) return;
+      prev = stp.roleLabel;
+      out.push({role:stp.role, role2:stp.role2 || '', label:stp.roleLabel, text:stp.text});
+    });
+    return out;
+  }
+  function tbOgPlayable(s){ return tbOgNodes(s).length >= 3; }
+  function tbOgShort(txt){
+    var w = String(txt).replace(/[״"]/g, '').split(/\s+/);
+    return w.length > 8 ? w.slice(0, 8).join(' ') + ' …' : w.join(' ');
+  }
+  function tbOgHint(nodes, k){
+    var nd = nodes[k], prev = k > 0 ? nodes[k-1] : null;
+    if(prev && (nd.role === 'makor' || prev.role === nd.role)){
+      return 'זה השלב שבא מיד אחרי ״' + tbOgShort(prev.label) + '״ — מה ממשיך אותו?';
+    }
+    return TB_OG_HINTS[nd.role] || '';
+  }
+  function tbOgEl(tag, cls, txt){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(txt != null) e.textContent = txt;
+    return e;
+  }
+  // mounts one round of the game inside `box`; onClose() clears the host, onDone(id) fires when the child solves it
+  function tbOgMount(box, s, onClose, onDone){
+    var gen = (box.__tbOgGen || 0) + 1;
+    box.__tbOgGen = gen;
+    var all = tbOgNodes(s), st = null, timer = null, lastWin = '';
+    function alive(){ return box.__tbOgGen === gen; }
+    function begin(){
+      if(timer){ clearTimeout(timer); timer = null; }
+      var n = all.length, picked = all, windowed = false;
+      if(n > 6){
+        windowed = true;
+        var size, start, key, tries = 0;
+        do{
+          size = 5 + Math.floor(Math.random() * 2);
+          start = Math.floor(Math.random() * (n - size + 1));
+          key = start + ':' + size; tries++;
+        }while(key === lastWin && tries < 12);
+        lastWin = key;
+        picked = all.slice(start, start + size);
+      }
+      var idx = picked.map(function(_, i){ return i; }), order, guard = 0;
+      do{ order = shuffleArr(idx.slice()); guard++; }
+      while(guard < 60 && order.every(function(v, i){ return v === i; }));
+      st = {nodes:picked, windowed:windowed, total:n,
+            slots:picked.map(function(){ return -1; }), locked:picked.map(function(){ return false; }),
+            bad:[], order:order, fails:0, busy:false, mode:'play', banner:null, shown:false};
+    }
+    function destroy(){
+      if(timer){ clearTimeout(timer); timer = null; }
+      box.__tbOgGen = (box.__tbOgGen || 0) + 1;
+    }
+    function lockedCount(){ return st.locked.filter(function(v){ return v; }).length; }
+    function place(ci){
+      if(st.busy || st.mode !== 'play') return;
+      var k = st.slots.indexOf(-1);
+      if(k < 0) return;
+      st.slots[k] = ci;
+      render(st.slots.indexOf(-1) < 0 ? 'check' : 'pool');
+    }
+    function unplace(k){
+      if(st.busy || st.mode !== 'play' || st.locked[k] || st.slots[k] < 0) return;
+      st.slots[k] = -1;
+      render('pool');
+    }
+    function check(){
+      if(st.busy || st.mode !== 'play') return;
+      if(st.slots.some(function(ci){ return ci < 0; })) return;
+      var wrong = [];
+      st.slots.forEach(function(ci, k){
+        if(st.locked[k]) return;
+        if(ci === k) st.locked[k] = true; else wrong.push(k);
+      });
+      if(!wrong.length){ finish(false); return; }
+      st.fails++;
+      st.bad = wrong; st.busy = true;
+      st.banner = {kind:'retry', text:'הכרטיסים הכתומים לא במקום הנכון — הם חוזרים לרשימה…'};
+      render('none');
+      var firstWrong = wrong[0];
+      timer = setTimeout(function(){
+        timer = null;
+        if(!alive()) return;
+        wrong.forEach(function(k){ st.slots[k] = -1; });
+        st.bad = []; st.busy = false;
+        var c = lockedCount();
+        var msg = (c > 0 ? ('✅ ' + c + ' מתוך ' + st.nodes.length + ' שלבים במקומם והם ננעלו. ') : 'עדיין לא. ')
+                + 'רמז לשלב ' + (firstWrong + 1) + ': ' + tbOgHint(st.nodes, firstWrong);
+        if(st.fails >= 3) msg += ' אפשר להמשיך לנסות, או ללחוץ ״הראו לי את הפתרון״.';
+        st.banner = {kind:'good', text:msg};
+        render('pool');
+      }, 1300);
+    }
+    function finish(shown){
+      st.mode = 'reveal'; st.shown = !!shown; st.busy = false;
+      if(shown){
+        st.banner = {kind:'good', text:'זה הסדר הנכון. שימו לב איך כל מהלך נשען על הקודם לו — ונסו שוב מתי שתרצו.'};
+      } else if(st.fails === 0){
+        st.banner = {kind:'great', text:'🏆 מצוין! סידרתם את כל השלבים נכון בניסיון הראשון — אתם מבינים איך הדיון בנוי.'};
+      } else {
+        st.banner = {kind:'great', text:'👏 יפה מאוד! הסידור נכון. שימו לב איך כל מהלך נשען על הקודם לו.'};
+      }
+      if(!shown){ tbOgMarkDone(s.id); if(onDone) onDone(s.id); }
+      render('none');
+    }
+    function render(focus){
+      if(!alive()) return;
+      box.innerHTML = '';
+      var wrap = tbOgEl('div', 'tb-og');
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', 'משחק: סדרו את הסוגיה');
+      var head = tbOgEl('div', 'tb-og-head');
+      head.appendChild(tbOgEl('h3', 'tb-og-title', '🧩 סדרו את הסוגיה'));
+      var close = tbOgEl('button', 'btn btn-ghost tb-og-close', '✕ סגירה');
+      close.type = 'button'; close.setAttribute('aria-label', 'סגירת המשחק');
+      close.addEventListener('click', function(){ destroy(); if(onClose) onClose(); });
+      head.appendChild(close);
+      wrap.appendChild(head);
+      wrap.appendChild(tbOgEl('div', 'tb-og-sub', tbSugyaTitle(s.id)));
+      var N = st.nodes.length;
+      var part = st.windowed ? (' (קטע של ' + N + ' שלבים מתוך ' + st.total + ')') : '';
+      if(st.mode === 'play'){
+        wrap.appendChild(tbOgEl('p', 'tb-og-note', st.windowed
+          ? ('החלקים האלה באים אחד אחרי השני בסוגיה' + part + '. בכל משחק מקבלים קטע אחר.')
+          : 'כל השלבים האלה שייכים לאותה סוגיה — סדרו אותם לפי הסדר שבו הדיון מתפתח.'));
+        wrap.appendChild(tbOgEl('p', 'tb-og-note', 'הקישו על כרטיס כדי להניח אותו בשלב הבא, ועל כרטיס שהונח כדי להחזיר אותו. כשהכול מלא — לחצו ״בדיקה״.'));
+        var slotsEl = tbOgEl('div', 'tb-og-slots');
+        slotsEl.setAttribute('role', 'list');
+        st.slots.forEach(function(ci, k){
+          var isLocked = st.locked[k], isBad = st.bad.indexOf(k) >= 0;
+          var row = tbOgEl('div', 'tb-og-slot' + (ci >= 0 ? ' filled' : '') + (isLocked ? ' ok' : '') + (isBad ? ' bad' : ''));
+          row.setAttribute('role', 'listitem');
+          row.appendChild(tbOgEl('div', 'tb-og-num', String(k + 1)));
+          var drop;
+          if(ci < 0){
+            drop = tbOgEl('div', 'tb-og-drop', 'מקום פנוי');
+          } else if(isLocked){
+            drop = tbOgEl('div', 'tb-og-drop', st.nodes[ci].label);
+            drop.appendChild(tbOgEl('span', 'tb-og-tick', '✓'));
+            drop.setAttribute('aria-label', 'שלב ' + (k + 1) + ' במקומו: ' + st.nodes[ci].label);
+          } else {
+            drop = tbOgEl('button', 'tb-og-drop', st.nodes[ci].label);
+            drop.type = 'button';
+            drop.setAttribute('aria-label', 'שלב ' + (k + 1) + ': ' + st.nodes[ci].label + ' — הקישו כדי להחזיר לרשימה');
+            drop.disabled = st.busy;
+            drop.addEventListener('click', function(){ unplace(k); });
+          }
+          row.appendChild(drop);
+          slotsEl.appendChild(row);
+        });
+        wrap.appendChild(slotsEl);
+        var pool = tbOgEl('div', 'tb-og-pool');
+        pool.setAttribute('aria-label', 'כרטיסים שעוד לא הונחו');
+        var left = st.order.filter(function(ci){ return st.slots.indexOf(ci) < 0; });
+        if(!left.length) pool.appendChild(tbOgEl('div', 'tb-og-empty', 'כל הכרטיסים הונחו — אפשר לבדוק.'));
+        left.forEach(function(ci){
+          var c = tbOgEl('button', 'tb-og-card', st.nodes[ci].label);
+          c.type = 'button'; c.disabled = st.busy;
+          c.addEventListener('click', function(){ place(ci); });
+          pool.appendChild(c);
+        });
+        wrap.appendChild(pool);
+        var acts = tbOgEl('div', 'btn-row');
+        var chk = tbOgEl('button', 'btn btn-primary tb-og-check', '✔ בדיקה');
+        chk.type = 'button'; chk.setAttribute('aria-label', 'בדיקת הסידור');
+        chk.disabled = st.busy || st.slots.some(function(ci){ return ci < 0; });
+        chk.addEventListener('click', check);
+        acts.appendChild(chk);
+        if(st.fails >= 3){
+          var sol = tbOgEl('button', 'btn btn-ghost tb-og-solution', '🔍 הראו לי את הפתרון');
+          sol.type = 'button'; sol.disabled = st.busy;
+          sol.addEventListener('click', function(){ finish(true); });
+          acts.appendChild(sol);
+        }
+        wrap.appendChild(acts);
+      }
+      if(st.banner){
+        var ban = tbOgEl('div', 'banner ' + st.banner.kind, st.banner.text);
+        ban.setAttribute('aria-live', 'polite');
+        wrap.appendChild(ban);
+      }
+      if(st.mode === 'reveal'){
+        wrap.appendChild(tbOgEl('p', 'tb-og-note', 'הסדר הנכון, עם המהלך שהגמרא עושה בכל שלב' + part + ':'));
+        var flow = tbOgEl('div', 'tb-flow');
+        st.nodes.forEach(function(nd){
+          var R = TB_ROLES[nd.role];
+          var node = tbOgEl('div', 'tb-node');
+          node.style.setProperty('--tb-c', R.color);
+          node.appendChild(tbOgEl('div', 'tb-dot', R.icon));
+          var body = tbOgEl('div', 'tb-node-body');
+          body.appendChild(tbOgEl('b', null, R.name + (nd.role2 ? (' + ' + TB_ROLES[nd.role2].name) : '')));
+          body.appendChild(tbOgEl('span', 'tb-label', nd.label));
+          body.appendChild(tbOgEl('span', 'tb-aram', 'בגמרא: ' + tbFirstWords(nd.text, 7)));
+          node.appendChild(body);
+          flow.appendChild(node);
+        });
+        wrap.appendChild(flow);
+        var acts2 = tbOgEl('div', 'btn-row');
+        var again = tbOgEl('button', 'btn btn-primary tb-og-again', '🔁 שחקו שוב');
+        again.type = 'button';
+        again.addEventListener('click', function(){ begin(); render('pool'); });
+        var fin = tbOgEl('button', 'btn btn-ghost', 'סגירה');
+        fin.type = 'button';
+        fin.addEventListener('click', function(){ destroy(); if(onClose) onClose(); });
+        acts2.appendChild(again); acts2.appendChild(fin);
+        wrap.appendChild(acts2);
+      }
+      box.appendChild(wrap);
+      try{
+        var f = null;
+        if(focus === 'pool') f = box.querySelector('.tb-og-card');
+        else if(focus === 'check') f = box.querySelector('.tb-og-check');
+        if(!f && (focus === 'pool' || focus === 'check')) f = box.querySelector('.tb-og-check');
+        if(f && !f.disabled) f.focus({preventScroll:true});
+      }catch(e){}
+    }
+    begin();
+    render('pool');
+    return {destroy:destroy};
+  }
+  // entry 1: inside an open map in the toolbox (the map is hidden while the game runs, since it shows the answer)
+  function tbOgAttach(body, s, cardBtn){
+    if(!tbOgPlayable(s)) return;
+    var mapEl = body.querySelector('.tb-map');
+    var row = tbOgEl('div', 'tb-og-entry');
+    var btn = tbOgEl('button', 'btn btn-primary tb-og-btn', '');
+    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false');
+    function label(){ btn.textContent = '🧩 סדרו את הסוגיה' + (tbOgIsDone(s.id) ? ' ✓' : ''); }
+    label();
+    row.appendChild(btn);
+    row.appendChild(tbOgEl('span', 'tb-og-tip', 'משחק קצר: מסדרים מחדש את שלבי הדיון — בלי להציץ במפה.'));
+    var gbox = document.createElement('div'); gbox.hidden = true;
+    body.insertBefore(gbox, body.firstChild);
+    body.insertBefore(row, gbox);
+    function closeGame(){
+      gbox.hidden = true; gbox.innerHTML = '';
+      if(mapEl) mapEl.hidden = false;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    btn.addEventListener('click', function(){
+      if(!gbox.hidden){ gbox.__tbOgGen = (gbox.__tbOgGen || 0) + 1; closeGame(); return; }
+      if(mapEl) mapEl.hidden = true;
+      gbox.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      tbOgMount(gbox, s, closeGame, function(){
+        label();
+        if(cardBtn){
+          var sp = cardBtn.querySelector('.meta span');
+          if(sp && sp.textContent.indexOf('🧩') < 0) sp.textContent += ' · 🧩 ✓';
+        }
+      });
+      try{ gbox.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+    });
+  }
+  // entry 2: on the summary screen right after finishing a tagged sugya
+  function tbOgSetupSummary(s){
+    var btn = document.getElementById('btnSummaryOrder');
+    var box = document.getElementById('summaryOrderGame');
+    box.__tbOgGen = (box.__tbOgGen || 0) + 1;
+    box.hidden = true; box.innerHTML = '';
+    var ok = tbOgPlayable(s);
+    btn.hidden = !ok;
+    btn.textContent = '🧩 סדרו את הסוגיה' + (ok && tbOgIsDone(s.id) ? ' ✓' : '');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  document.getElementById('btnSummaryOrder').addEventListener('click', function(){
+    var btn = this, s = tbSummarySugya, box = document.getElementById('summaryOrderGame');
+    if(!s) return;
+    function closeGame(){ box.hidden = true; box.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); }
+    if(!box.hidden){ box.__tbOgGen = (box.__tbOgGen || 0) + 1; closeGame(); return; }
+    document.getElementById('summaryFlowMap').hidden = true;
+    box.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    tbOgMount(box, s, closeGame, function(){ btn.textContent = '🧩 סדרו את הסוגיה ✓'; });
+    try{ box.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+  });
+  // opening the flow map (it shows the answer) closes a running game
+  document.getElementById('btnSummaryFlow').addEventListener('click', function(){
+    var fm = document.getElementById('summaryFlowMap'), box = document.getElementById('summaryOrderGame');
+    if(!fm.hidden && !box.hidden){
+      box.__tbOgGen = (box.__tbOgGen || 0) + 1;
+      box.hidden = true; box.innerHTML = '';
+      document.getElementById('btnSummaryOrder').setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // ---- toolbox view: the 7 moves, a short practice, and maps of mastered sugyot ----
+  var tbReturnTo = 'home';
+  function openToolbox(returnTo){
+    tbReturnTo = returnTo || 'home';
+    try{ localStorage.setItem(tbSeenKey(), '1'); }catch(e){}
+    renderToolbox();
+    show('toolbox');
+    Promise.all([loadChapter(activeChapterId), loadChapter('hamafkid')]).then(function(){ if(currentView === 'toolbox') renderToolbox(); }).catch(function(){});
+  }
+  function renderToolbox(){
+    var wrap = document.getElementById('toolboxMoves');
+    wrap.innerHTML = '';
+    TB_ORDER.forEach(function(key){
+      var R = TB_ROLES[key];
+      var card = document.createElement('div'); card.className = 'tb-move';
+      card.style.setProperty('--tb-c', R.color);
+      var h = document.createElement('h4'); h.textContent = R.icon + ' ' + R.name;
+      var p = document.createElement('p'); p.textContent = R.explain;
+      var chips = document.createElement('div'); chips.className = 'tb-chips';
+      R.signals.forEach(function(sig){ var c = document.createElement('span'); c.className = 'tb-chip'; c.textContent = sig; chips.appendChild(c); });
+      card.appendChild(h); card.appendChild(p); card.appendChild(chips);
+      var ex = TB_EXAMPLES[key];
+      var s = ex && SUGYA_BY_ID[ex.id];
+      var st = s && s.steps[ex.step];
+      if(st){
+        var exEl = document.createElement('div'); exEl.className = 'tb-example';
+        var line = document.createElement('div');
+        tbFillMarked(line, tbSnippet(st.text, ex.upTo), ex.cue);
+        var src = document.createElement('small'); src.textContent = 'דוגמה מתוך: ' + tbSugyaTitle(ex.id);
+        exEl.appendChild(line); exEl.appendChild(src);
+        card.appendChild(exEl);
+      }
+      wrap.appendChild(card);
+    });
+    document.getElementById('toolboxQuizBox').hidden = true;
+    var list = document.getElementById('toolboxMapList');
+    list.innerHTML = '';
+    document.getElementById('toolboxMapBox').innerHTML = '';
+    // chapter-aware: only the ACTIVE chapter's mastered tagged sugyot, in the chapter's own order
+    var tbCh = activeChapter();
+    var mastered = (tbCh.units || []).map(function(u){ return u.id; }).filter(function(id){
+      return SUGYA_BY_ID[id] && tbSugyaHasRoles(SUGYA_BY_ID[id]) && progress[id] && progress[id].mastered;
+    });
+    document.getElementById('toolboxMapsChapter').textContent = '🗺️ המפות של ' + chapterFull(tbCh) + ' (כדי לראות פרק אחר, החליפו פרק במסלול)';
+    var tbEmptyEl = document.getElementById('toolboxMapsEmpty');
+    tbEmptyEl.textContent = 'עדיין אין בפרק הזה סוגיה עם מפה שסיימתם. כשתסיימו סוגיה שיש לה מפה, היא תופיע כאן.';
+    tbEmptyEl.hidden = mastered.length > 0;
+    mastered.forEach(function(id){
+      var item = document.createElement('div'); item.className = 'tb-mapitem';
+      var b = document.createElement('button'); b.className = 'unit'; b.type = 'button';
+      b.setAttribute('aria-expanded', 'false');
+      var ic = document.createElement('div'); ic.className = 'icon'; ic.textContent = '🗺️';
+      var meta = document.createElement('div'); meta.className = 'meta';
+      var t = document.createElement('b'); t.textContent = tbSugyaTitle(id);
+      var sub = document.createElement('span'); sub.textContent = (tbSugyaDaf(SUGYA_BY_ID[id]) || 'בבא מציעא') + ' · לחצו לפתיחת המפה' + (tbOgIsDone(id) ? ' · 🧩 ✓' : '');
+      meta.appendChild(t); meta.appendChild(sub);
+      b.appendChild(ic); b.appendChild(meta);
+      var body = document.createElement('div'); body.className = 'tb-mapbody'; body.hidden = true;
+      b.addEventListener('click', function(){
+        var wasOpen = !body.hidden;
+        Array.prototype.forEach.call(list.querySelectorAll('.tb-mapitem'), function(it){
+          it.querySelector('.tb-mapbody').hidden = true;
+          var ub = it.querySelector('.unit'); ub.classList.remove('tb-open'); ub.setAttribute('aria-expanded', 'false');
+        });
+        if(wasOpen) return;
+        tbRenderFlowMap(body, SUGYA_BY_ID[id]);
+        tbOgAttach(body, SUGYA_BY_ID[id], b);
+        body.hidden = false; b.classList.add('tb-open'); b.setAttribute('aria-expanded', 'true');
+        try{ item.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+      });
+      item.appendChild(b); item.appendChild(body);
+      list.appendChild(item);
+    });
+  }
+  var tbQuiz = [], tbQi = 0, tbQok = 0, tbQanswered = false, tbQdone = false;
+  function tbStartQuiz(){
+    tbQuiz = shuffleArr(TB_QUIZ.slice()); tbQi = 0; tbQok = 0; tbQdone = false;
+    document.getElementById('toolboxQuizBox').hidden = false;
+    tbRenderQuiz();
+  }
+  function tbRenderQuiz(){
+    var q = tbQuiz[tbQi];
+    tbQanswered = false;
+    document.getElementById('toolboxQuizProgress').textContent = 'שאלה ' + (tbQi+1) + ' מתוך ' + tbQuiz.length;
+    var card = document.getElementById('toolboxQuizCard');
+    if(q.kind === 'word'){
+      document.getElementById('toolboxQuizPrompt').textContent = 'איזה מהלך מסמנות המילים ״' + q.word + '״?';
+      card.hidden = true;
+    } else {
+      document.getElementById('toolboxQuizPrompt').textContent = 'איזה מהלך הגמרא עושה בקטע הזה?';
+      var st = SUGYA_BY_ID[q.id].steps[q.step];
+      document.getElementById('toolboxQuizText').textContent = tbSnippet(st.text, q.upTo);
+      document.getElementById('toolboxQuizSource').textContent = tbSugyaTitle(q.id);
+      card.hidden = false;
+    }
+    var opts = tbOptions(q.role, null);
+    var box = document.getElementById('toolboxQuizChoices');
+    box.innerHTML = '';
+    opts.forEach(function(r){
+      var b = document.createElement('button');
+      b.className = 'choice'; b.textContent = tbRoleLabel(r);
+      b.addEventListener('click', function(){ tbAnswerQuiz(q, r, box, opts); });
+      box.appendChild(b);
+    });
+    document.getElementById('toolboxQuizBanner').hidden = true;
+    var next = document.getElementById('btnToolboxQuizNext');
+    next.hidden = true;
+    next.textContent = (tbQi === tbQuiz.length - 1) ? 'לתוצאה ←' : 'הבא ←';
+  }
+  function tbAnswerQuiz(q, r, box, opts){
+    if(tbQanswered) return;
+    tbQanswered = true;
+    var ok = (r === q.role);
+    if(ok) tbQok++;
+    Array.prototype.forEach.call(box.children, function(btn, idx){
+      btn.disabled = true;
+      if(opts[idx] === q.role) btn.classList.add('correct');
+      else if(opts[idx] === r) btn.classList.add('wrong');
+    });
+    var banner = document.getElementById('toolboxQuizBanner');
+    banner.hidden = false;
+    banner.className = 'banner ' + (ok ? 'great' : 'good');
+    banner.textContent = (ok ? '✅ נכון! ' : 'כמעט — התשובה: ') + tbRoleLabel(q.role) + '. ' + TB_ROLES[q.role].explain;
+    document.getElementById('btnToolboxQuizNext').hidden = false;
+  }
+  document.getElementById('btnToolboxQuizNext').addEventListener('click', function(){
+    if(tbQdone){ tbStartQuiz(); return; }
+    if(tbQi < tbQuiz.length - 1){ tbQi++; tbRenderQuiz(); return; }
+    tbQdone = true;
+    document.getElementById('toolboxQuizChoices').innerHTML = '';
+    document.getElementById('toolboxQuizCard').hidden = true;
+    document.getElementById('toolboxQuizPrompt').textContent = '';
+    document.getElementById('toolboxQuizProgress').textContent = '';
+    var banner = document.getElementById('toolboxQuizBanner');
+    banner.hidden = false;
+    banner.className = 'banner ' + (tbQok >= tbQuiz.length - 1 ? 'great' : 'good');
+    banner.textContent = 'סיימתם את התרגול: ' + tbQok + ' מתוך ' + tbQuiz.length + ' נכונות. ' + (tbQok >= tbQuiz.length - 1 ? 'יש לכם ארגז כלים מלא!' : 'עברו שוב על המהלכים למעלה ונסו סבב נוסף.');
+    document.getElementById('btnToolboxQuizNext').textContent = 'עוד סבב ←';
+  });
+  document.getElementById('btnToolboxQuiz').addEventListener('click', tbStartQuiz);
+  document.getElementById('btnToolboxBack').addEventListener('click', function(){ show(tbReturnTo); });
+  document.getElementById('btnOpenToolbox').addEventListener('click', function(){ openToolbox('home'); });
+  document.getElementById('btnToolboxOfferOpen').addEventListener('click', function(){
+    document.getElementById('sugyaToolboxOffer').hidden = true;
+    openToolbox('sugya');
+  });
+  document.getElementById('btnToolboxOfferLater').addEventListener('click', function(){
+    try{ localStorage.setItem(tbSeenKey(), '1'); }catch(e){}
+    document.getElementById('sugyaToolboxOffer').hidden = true;
+  });
+
   // ---------- "זה קורה גם היום" — modern-world parallels for select sugyot (never forced where none fits naturally) ----------
   function chassidicLabel(conf){
     if(conf==='verified') return 'מקור מאומת';
@@ -2317,8 +3084,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var data = chapterData.get(activeChapterId);
     var summary = data.summary[currentSugya.id] || DEFAULT_SUGYA_SUMMARY;
     document.getElementById('summaryTitle').textContent = summary.title;
-    var chapterTitle = (CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || {}).title || '';
-    document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total).replace('{chapter}',chapterTitle);
+    var curChapter = CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || {title:''};
+    document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total).replace('{chapter}',chapterFull(curChapter).replace(/^פרק /,''));
     var modern = data.modern[currentSugya.id];
     var modernEl = document.getElementById('summaryModern');
     if(modern){ modernEl.hidden = false; modernEl.innerHTML = '<b>🌍 זה קורה גם היום:</b> ' + modern; }
@@ -2329,6 +3096,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var chassidicEl = document.getElementById('summaryChassidic');
     if(chassidic){ chassidicBtnRow.hidden = false; chassidicEl.innerHTML = chassidic; chassidicEl.hidden = true; }
     else { chassidicBtnRow.hidden = true; chassidicEl.hidden = true; }
+    tbSetupSummaryFlow(currentSugya);
     show('summary');
   }
 
@@ -2336,7 +3104,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   // shared identification choices for the 4 "which kind of shomer is this?"
   // cases below — same 4 options every time (with a one-line reasoning cue
   // on each) so it stays an inference exercise, not label memorization.
-  var courtIdx = 0, courtCorrectCount = 0, courtAnswered = false, currentCourt = null, currentCourtUnitId = null, courtPhase = 'main';
+  var courtShown = [], courtIdx = 0, courtCorrectCount = 0, courtAnswered = false, currentCourt = null, currentCourtUnitId = null, courtPhase = 'main';
   // ---------- Beit Din station (⚖️ "תפסוק בעצמך") — a mandatory stop after EVERY
   // sugya in both chapters, not just the first one. Round 1: 4 random cases from
   // the chapter's shared pool. Any mistake in round 1 -> round 2: 4 DIFFERENT
@@ -2442,17 +3210,19 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     box.innerHTML = '';
     if(courtPhase === 'id'){
       document.getElementById('courtQuestion').textContent = c.idQuestion;
-      c.idChoices.forEach(function(choiceText, i){
+      courtShown = buildShownChoices(c.idChoices, c.idCorrect);
+      courtShown.forEach(function(ch, i){
         var b = document.createElement('button');
-        b.className = 'choice'; b.textContent = choiceText;
+        b.className = 'choice'; b.textContent = ch.text;
         b.addEventListener('click', function(){ answerCourtId(i, box); });
         box.appendChild(b);
       });
     } else {
       document.getElementById('courtQuestion').textContent = c.question;
-      getDisplayChoices(c).forEach(function(choiceText, i){
+      courtShown = getShownChoices(c);
+      courtShown.forEach(function(ch, i){
         var b = document.createElement('button');
-        b.className = 'choice'; b.textContent = choiceText;
+        b.className = 'choice'; b.textContent = ch.text;
         b.addEventListener('click', function(){ answerCourt(i, box); });
         box.appendChild(b);
       });
@@ -2462,10 +3232,10 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(courtAnswered) return;
     courtAnswered = true;
     var c = currentCourt.cases[courtIdx];
-    var correct = (i === c.idCorrect);
+    var correct = !!courtShown[i].isCorrect;
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
-      if(idx === c.idCorrect) btn.classList.add('correct');
+      if(courtShown[idx].isCorrect) btn.classList.add('correct');
       else if(idx === i) btn.classList.add('wrong');
     });
     var banner = document.getElementById('courtBanner');
@@ -2480,17 +3250,18 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(courtAnswered) return;
     courtAnswered = true;
     var c = currentCourt.cases[courtIdx];
-    var correct = (i === c.correct);
+    var correct = !!courtShown[i].isCorrect;
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
-      if(idx === c.correct) btn.classList.add('correct');
+      if(courtShown[idx].isCorrect) btn.classList.add('correct');
       else if(idx === i) btn.classList.add('wrong');
     });
     if(correct) courtCorrectCount++;
     var banner = document.getElementById('courtBanner');
     banner.hidden = false;
     banner.className = 'banner ' + (correct ? 'great' : 'good');
-    banner.textContent = (correct ? ('⚖️ ' + pick(GREAT) + ' ') : '') + c.verdict;
+    banner.textContent = (correct ? ('⚖️ ' + pick(GREAT) + ' ') : '') + (c.verdict || '');
+    if(!banner.textContent.trim()) banner.hidden = true;
     var next = document.getElementById('btnCourtNext');
     next.textContent = 'המקרה הבא ←';
     next.hidden = false;
@@ -2693,7 +3464,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnRashiPrimerExit').addEventListener('click', function(){ show(rashiPrimerReturnTo); });
 
   // ---------- Rashi corner (per-sugya: read, transliterate, understand) ----------
-  var currentRashi = null, rashiOnComplete = null, rashiChecked = false, rashiComprehensionAnswered = false;
+  var rashiShown = [], currentRashi = null, rashiOnComplete = null, rashiChecked = false, rashiComprehensionAnswered = false;
   function startRashiCorner(sugyaData, onComplete){
     var rashi = sugyaData.rashi;
     if(!rashi){ if(onComplete) onComplete(); return; }
@@ -2715,11 +3486,37 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     else { show('rashi'); }
   }
   document.getElementById('btnRashiAlef').addEventListener('click', function(){ openRashiPrimer('rashi'); });
+  // fair similarity test: letters only (no nikud/punctuation/quotes/spaces, final letters folded), then LCS ratio + length window
+  function rashiNorm(str){
+    return (str||'').toString()
+      .replace(/[֑-ׇ]/g,'')
+      .replace(/[^א-תa-zA-Z0-9]/g,'')
+      .replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ');
+  }
+  function lcsLen(a, b){
+    var m = a.length, n = b.length;
+    if(!m || !n) return 0;
+    var prev = new Array(n+1).fill(0), cur = new Array(n+1).fill(0);
+    for(var i=1;i<=m;i++){
+      for(var j=1;j<=n;j++){
+        cur[j] = a.charCodeAt(i-1) === b.charCodeAt(j-1) ? prev[j-1]+1 : (prev[j] > cur[j-1] ? prev[j] : cur[j-1]);
+      }
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+  function rashiTextMatches(typedRaw, expectedRaw){
+    var t = rashiNorm(typedRaw), e = rashiNorm(expectedRaw);
+    if(!t.length) return false;
+    if(!e.length) return true;
+    if(t === e) return true;
+    if(t.length < 0.6*e.length || t.length > 1.5*e.length) return false;
+    return lcsLen(t, e) / e.length >= 0.8;
+  }
   document.getElementById('btnRashiCheck').addEventListener('click', function(){
     if(rashiChecked) return;
-    var typed = normalize(document.getElementById('rashiInput').value);
-    var expected = normalize(currentRashi.text);
-    var correct = typed.length > 0 && (typed === expected || expected.indexOf(typed) !== -1 || typed.indexOf(expected) !== -1);
+    var typedRaw = document.getElementById('rashiInput').value;
+    var correct = rashiTextMatches(typedRaw, currentRashi.text);
     rashiChecked = true;
     var banner = document.getElementById('rashiBanner');
     banner.hidden = false;
@@ -2736,9 +3533,10 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('rashiQuestion').textContent = currentRashi.question;
     var box = document.getElementById('rashiChoices');
     box.innerHTML = '';
-    getDisplayChoices(currentRashi).forEach(function(choiceText, i){
+    rashiShown = getShownChoices(currentRashi);
+    rashiShown.forEach(function(ch, i){
       var b = document.createElement('button');
-      b.className = 'choice'; b.textContent = choiceText;
+      b.className = 'choice'; b.textContent = ch.text;
       b.addEventListener('click', function(){ answerRashiComprehension(i, box); });
       box.appendChild(b);
     });
@@ -2748,12 +3546,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     rashiComprehensionAnswered = true;
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
-      if(idx === currentRashi.correct) btn.classList.add('correct');
+      if(rashiShown[idx].isCorrect) btn.classList.add('correct');
       else if(idx === i) btn.classList.add('wrong');
     });
     var explainEl = document.getElementById('rashiExplain');
     explainEl.hidden = false;
-    explainEl.innerHTML = '<b>' + (i === currentRashi.correct ? pick(GREAT) : 'התשובה הנכונה:') + ' </b>' + currentRashi.explain;
+    explainEl.innerHTML = '<b>' + (rashiShown[i].isCorrect ? pick(GREAT) : 'התשובה הנכונה:') + ' </b>' + currentRashi.explain;
     document.getElementById('btnRashiNext').hidden = false;
   }
   document.getElementById('btnRashiNext').addEventListener('click', function(){
@@ -3370,7 +4168,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function renderOverview(){
     var container = document.getElementById('overviewPath');
     container.innerHTML = '';
-    document.getElementById('overviewChapterTitle').textContent = 'כל המסע שלכם ב' + activeChapter().title;
+    document.getElementById('overviewChapterTitle').textContent = 'כל המסע שלכם ב' + chapterFull(activeChapter());
     STORY_CHAPTERS.filter(function(ch){ return ch.chapter === activeChapterId; }).forEach(function(ch, idx){
       var doneCount = ch.sugyas.filter(function(id){ return progress[id] && progress[id].mastered; }).length;
       var total = ch.sugyas.length;
@@ -3887,8 +4685,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var total = chapterTotalCount(ch);
     var done = total > 0 && chapterDoneCount(ch) === total;
     var body = done
-      ? 'על השלמת כל פרק ' + ch.title + ' במסכת בבא מציעא (' + ch.range + ')!<br>' + sugyaCount + ' סוגיות, ⭐ ' + stars + ' כוכבים, ורצף של 🔥 ' + meta.streak + ' ימים.'
-      : 'על ההתקדמות בלימוד פרק ' + ch.title + ' במסכת בבא מציעא (' + ch.range + '):<br>' + sugyaCount + ' סוגיות שהושלמו, ⭐ ' + stars + ' כוכבים, ורצף של 🔥 ' + meta.streak + ' ימים.';
+      ? 'על השלמת כל ' + chapterFull(ch) + ' במסכת בבא מציעא (' + ch.range.replace(/^בבא מציעא, /, '') + ')!<br>' + sugyaCount + ' סוגיות, ⭐ ' + stars + ' כוכבים, ורצף של 🔥 ' + meta.streak + ' ימים.'
+      : 'על ההתקדמות בלימוד ' + chapterFull(ch) + ' במסכת בבא מציעא (' + ch.range.replace(/^בבא מציעא, /, '') + '):<br>' + sugyaCount + ' סוגיות שהושלמו, ⭐ ' + stars + ' כוכבים, ורצף של 🔥 ' + meta.streak + ' ימים.';
     document.getElementById('certBody').innerHTML = body;
     var d = new Date();
     document.getElementById('certDate').textContent = 'ניתן בתאריך ' + d.getDate() + '.' + (d.getMonth()+1) + '.' + d.getFullYear();

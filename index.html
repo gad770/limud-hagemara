@@ -127,6 +127,7 @@
           <button class="btn btn-ghost" id="btnOpenReels">רגעי שיא</button>
           <button class="btn btn-ghost" id="btnOpenMysteries">מי צודק?</button>
           <button class="btn btn-ghost" id="btnOpenWhy">למה זה חשוב</button>
+          <button class="btn btn-ghost" id="btnOpenToolbox">🧰 ארגז הכלים</button>
         </div>
         <div class="banner good" id="homeFact" hidden></div>
         <div class="banner good" id="homeChabadDate" hidden></div>
@@ -252,6 +253,9 @@
     <div class="eyebrow" id="sugyaEyebrow">סוגיה</div>
     <h2 id="sugyaTitle">הגמרא שואלת</h2>
     <div class="banner good" id="sugyaBridge" hidden></div>
+    <div class="banner good" id="sugyaToolboxOffer" hidden>🧰 חדש: ארגז הכלים של הלומד — שבעה ״מהלכים״ שחוזרים בכל סוגיה, ואיך מזהים אותם לפי המילים בארמית.
+      <div class="btn-row"><button class="btn btn-primary" id="btnToolboxOfferOpen">פתחו את ארגז הכלים</button><button class="btn btn-ghost" id="btnToolboxOfferLater">אחר כך</button></div>
+    </div>
     <div class="progress-dots" id="sugyaDots"></div>
     <div class="gemara-card">
       <div class="gemara-text" id="sugyaText">—</div>
@@ -267,6 +271,11 @@
       </div>
     </div>
     <div id="sugyaQABlock" hidden>
+      <div id="sugyaRoleBlock" hidden>
+        <h3 style="font-size:25px; margin-top:16px">🧰 מה הגמרא עושה בשלב הזה?</h3>
+        <div class="choice-grid" id="sugyaRoleChoices"></div>
+        <div class="banner" id="sugyaRoleBanner" hidden></div>
+      </div>
       <h3 id="sugyaQuestion" style="font-size:25px; margin-top:16px"></h3>
       <div class="choice-grid" id="sugyaChoices"></div>
       <div class="banner" id="sugyaBanner" hidden></div>
@@ -740,6 +749,32 @@
     <div class="btn-row"><button class="btn btn-ghost" id="btnHardWordsBack">סגירה</button></div>
   </section>
 
+  <!-- LEARNER'S TOOLBOX -->
+  <section class="page" id="view-toolbox" hidden>
+    <div class="eyebrow">ארגז הכלים של הלומד</div>
+    <h2>איך מפרקים כל סוגיה</h2>
+    <p class="lede">כמעט כל סוגיה בגמרא בנויה מאותם שבעה ״מהלכים״. לכל מהלך יש מילים בארמית שמסמנות אותו — מי שמכיר אותן יכול להבין מה הגמרא עושה בכל שלב, גם בסוגיה שהוא פוגש בפעם הראשונה. ואחרי שמסיימים סוגיה אפשר גם לשחק ב״🧩 סדרו את הסוגיה״ — לסדר מחדש את שלבי הדיון.</p>
+    <div class="tb-moves" id="toolboxMoves"></div>
+    <div class="btn-row"><button class="btn btn-primary" id="btnToolboxQuiz">🎯 תרגול קצר</button></div>
+    <div id="toolboxQuizBox" hidden>
+      <p class="lede" id="toolboxQuizProgress"></p>
+      <h3 id="toolboxQuizPrompt" style="font-size:25px; margin-top:12px"></h3>
+      <div class="gemara-card" id="toolboxQuizCard" hidden>
+        <div class="gemara-text tb-quiz-text" id="toolboxQuizText"></div>
+        <div class="gemara-source" id="toolboxQuizSource"></div>
+      </div>
+      <div class="choice-grid" id="toolboxQuizChoices"></div>
+      <div class="banner" id="toolboxQuizBanner" hidden></div>
+      <div class="btn-row"><button class="btn btn-primary" id="btnToolboxQuizNext" hidden>הבא ←</button></div>
+    </div>
+    <h3 style="font-size:25px; margin-top:22px">🗺️ מפות של סוגיות שכבר למדתם</h3>
+    <p class="lede" id="toolboxMapsChapter" style="font-weight:700; color:var(--ink)"></p>
+    <p class="lede" id="toolboxMapsEmpty">כשתסיימו סוגיה שיש לה מפה, היא תופיע כאן.</p>
+    <div class="unit-list" id="toolboxMapList"></div>
+    <div id="toolboxMapBox"></div>
+    <div class="btn-row"><button class="btn btn-ghost" id="btnToolboxBack">חזרה</button></div>
+  </section>
+
   <!-- SUMMARY -->
   <section class="page" id="view-summary" hidden>
     <div class="candle lit" style="margin:0 auto 10px"><div class="flame"></div><div class="wax"></div></div>
@@ -752,6 +787,12 @@
       <button class="btn btn-ghost" id="btnToggleChassidic">💭 זווית חסידית</button>
     </div>
     <div class="banner good" id="summaryChassidic" hidden></div>
+    <div class="btn-row" id="summaryFlowRow" hidden>
+      <button class="btn btn-ghost" id="btnSummaryFlow">🗺️ מפת הסוגיה</button>
+      <button class="btn btn-ghost" id="btnSummaryOrder" type="button" aria-expanded="false" hidden>🧩 סדרו את הסוגיה</button>
+    </div>
+    <div id="summaryFlowMap" hidden></div>
+    <div id="summaryOrderGame" hidden></div>
     <div class="btn-row">
       <button class="btn btn-primary" id="btnSummaryMap">למסלול הלימוד</button>
     </div>
