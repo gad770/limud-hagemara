@@ -8309,6 +8309,24 @@
           "meaning": "עני, נצרך",
           "sugya": "em_sugya71",
           "highlight": true
+        },
+        {
+          "term": "אָבִיו חָכָם",
+          "meaning": "אביו הוא בעצמו תלמיד חכם",
+          "sugya": "em_sugya71",
+          "highlight": false
+        },
+        {
+          "term": "בֵּית הַשְּׁבִי",
+          "meaning": "מקום שבויים (צריך לפדות אותם משם)",
+          "sugya": "em_sugya71",
+          "highlight": false
+        },
+        {
+          "term": "כׇּל הַמְקַיֵּים בְּעַצְמוֹ כָּךְ",
+          "meaning": "מי שתמיד נוהג כך בעצמו (כלל אזהרה)",
+          "sugya": "em_sugya71",
+          "highlight": false
         }
       ],
       "mapConclusion": "אבדתו קודמת לאבדת אביו ורבו, ורבו קודם לאביו אלא אם אביו חכם."
@@ -8433,6 +8451,24 @@
           "meaning": "ארבעים ימי תענית",
           "sugya": "em_sugya72",
           "highlight": true
+        },
+        {
+          "term": "הֵאִיר עֵינָיו",
+          "meaning": "הסביר לו והבהיר לו דבר שלא הבין",
+          "sugya": "em_sugya72",
+          "highlight": false
+        },
+        {
+          "term": "זוּהֲמָא לִיסְטְרוֹן",
+          "meaning": "כף גדולה לניקוי זוהמת הסיר",
+          "sugya": "em_sugya72",
+          "highlight": false
+        },
+        {
+          "term": "קָרַע מָאנֵיהּ",
+          "meaning": "קרע את בגדו (כסימן כבוד לתורה שלמד)",
+          "sugya": "em_sugya72",
+          "highlight": false
         }
       ],
       "mapConclusion": "נדונה ההגדרה של רבו, ויושבה הסתירה בין ההלכות בשם רבי יוחנן ורב ששת."
@@ -8543,6 +8579,24 @@
           "meaning": "אלו שחרדים (יראים ברצינות) לדבר ה׳",
           "sugya": "em_sugya73",
           "highlight": true
+        },
+        {
+          "term": "בָּתַר תַּלְמוּדָא",
+          "meaning": "אחרי (לפי) הגמרא, הסברה",
+          "sugya": "em_sugya73",
+          "highlight": false
+        },
+        {
+          "term": "וְהֵם יֵבֹשׁוּ",
+          "meaning": "והם (האחרים) יתביישו",
+          "sugya": "em_sugya73",
+          "highlight": false
+        },
+        {
+          "term": "נוֹטְלִין עָלֶיהָ שָׂכָר",
+          "meaning": "מקבלים עליה שכר (גמול)",
+          "sugya": "em_sugya73",
+          "highlight": false
         }
       ],
       "mapConclusion": "הסוגיה מסיימת את הפרק: לומדים משנה ותלמוד, תלמידי חכמים נדרשים ליותר, והסוף שישראל ישמחו."

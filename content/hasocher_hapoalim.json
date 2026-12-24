@@ -1608,12 +1608,6 @@
       ],
       "wordBank": [
         {
-          "term": "כׇּל מַה שֶּׁעָשָׂה אַבְרָהָם לְמַלְאֲכֵי הַשָּׁרֵת בְּעַצְמוֹ",
-          "meaning": "כל מה שאברהם עשה בעצמו למלאכים",
-          "sugya": "po_sugya17",
-          "highlight": true
-        },
-        {
           "term": "עָשָׂה הַקָּדוֹשׁ בָּרוּךְ הוּא לְבָנָיו בְּעַצְמוֹ",
           "meaning": "הקב״ה עשה לבניו בעצמו",
           "sugya": "po_sugya17",
@@ -1630,6 +1624,11 @@
           "meaning": "ואברהם רץ אל הבקר",
           "sugya": "po_sugya17",
           "highlight": true
+        },
+        {
+          "term": "שָׁלִיחַ",
+          "meaning": "מי שפועל בשם אדם אחר",
+          "sugya": "po_sugya17"
         }
       ]
     },
@@ -1707,16 +1706,15 @@
           "highlight": true
         },
         {
-          "term": "מָה לְשׁוֹר שֶׁכֵּן אַתָּה מְצֻוֶּוה עַל חֲסִימָתוֹ",
-          "meaning": "מה מיוחד בשור שאתה מצווה על חסימתו",
-          "sugya": "po_sugya18",
-          "highlight": true
-        },
-        {
           "term": "כְּנַפְשְׁךָ",
           "meaning": "כמו שאתה עצמך",
           "sugya": "po_sugya18",
           "highlight": true
+        },
+        {
+          "term": "אַשְׁכְּחַן",
+          "meaning": "מצאנו",
+          "sugya": "po_sugya18"
         }
       ]
     },
@@ -3041,6 +3039,16 @@
       "meaning": "כמו אלומה בגורן",
       "sugya": "po_sugya19",
       "highlight": true
+    },
+    {
+      "term": "שָׁלִיחַ",
+      "meaning": "מי שפועל בשם אדם אחר",
+      "sugya": "po_sugya17"
+    },
+    {
+      "term": "אַשְׁכְּחַן",
+      "meaning": "מצאנו",
+      "sugya": "po_sugya18"
     }
   ],
   "pool": [
