@@ -1455,7 +1455,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(!el) return;
     var today = todayStr();
     var daysSinceShown = meta.lastWeeklySummaryDate ? daysBetween(meta.lastWeeklySummaryDate, today) : 999;
-    if(daysSinceShown < 7){ el.hidden = true; return; }
+    if(daysSinceShown > 0 && daysSinceShown < 7){ el.hidden = true; return; }
     var log = meta.activeDatesLog || [];
     var weekStart = dateStr(addDays(new Date(), -6));
     var activeInWindow = log.filter(function(d){ return d >= weekStart && d <= today; });
@@ -3403,7 +3403,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
 
   var stationBookmarkId = null;
   function openStation(words, onContinue, bookmark){
-    stationWords = words;
+    var shortWords = (words||[]).filter(function(w){ return (w.term||'').split(/\s+/).length <= 5; });
+    stationWords = shortWords.length >= 4 ? shortWords : words;
     stationBookmarkId = bookmark?.id || null;
     stationMatchDone = !!bookmark?.match;
     stationMemoryDone = !!bookmark?.memory;
