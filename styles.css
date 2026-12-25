@@ -112,6 +112,7 @@ h1,h2,h3{font-family:'Frank Ruhl Libre',Georgia,serif; text-wrap:balance; margin
 }
 .gemara-text{font-family:'Frank Ruhl Libre',Georgia,serif; font-size:clamp(39.5px, 9.5vw, 59px); line-height:1.85; color:var(--ink)}
 .gemara-source{font-size:20px; color:var(--ink-soft); margin-top:16px; letter-spacing:.03em}
+.audited-note{font-size:15px; color:#2e7d32; margin-top:6px; letter-spacing:.02em}
 .btn-speak{
   margin-top:14px; background:rgba(216,169,78,.12); border:1.5px solid var(--gold);
   color:var(--ink); border-radius:20px; padding:7px 16px; font-size:21px; font-weight:600;

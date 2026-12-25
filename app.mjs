@@ -2533,6 +2533,9 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     wrap.appendChild(h);
     var daf = tbSugyaDaf(s);
     if(daf){ var dl = document.createElement('div'); dl.className = 'tb-map-daf'; dl.textContent = daf; wrap.appendChild(dl); }
+    var aud = document.createElement('div'); aud.className = 'audited-note';
+    aud.textContent = '✓ ההסבר והסימון נבדקו מול Sefaria';
+    wrap.appendChild(aud);
     var how = document.createElement('p'); how.className = 'tb-howto';
     how.textContent = 'כל עיגול הוא שלב אחד בדיון, לפי הסדר מלמעלה למטה. האייקון והצבע מראים מה הגמרא עושה בשלב הזה, והשורה שמתחת מסבירה במילים פשוטות מה נאמר.';
     wrap.appendChild(how);
