@@ -1079,9 +1079,17 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     Object.keys(progress).forEach(function(k){ t += (progress[k] && progress[k].stars) || 0; });
     return t;
   }
-  // admin "open everything": per-profile, set with the admin code from the map screen
-  function adminOpenAll(){ try{ return localStorage.getItem(pKey('gemaraAdminOpenV1')) === '1'; }catch(e){ return false; } }
-  function setAdminOpenAll(on){
+  // admin "open everything": a per-DEVICE manager mode (all profiles on this browser), switched on/off only through
+  // the hidden address "?admin" plus the admin code — there is no button for learners
+  var ADMIN_DEVICE_KEY = 'gemaraAdminDeviceV1';
+  // two switches: (1) device-wide manager mode ("?admin"), (2) per-profile "open everything" with the admin code, from the map screen
+  function adminDeviceOn(){ try{ return localStorage.getItem(ADMIN_DEVICE_KEY) === '1'; }catch(e){ return false; } }
+  function adminProfileOn(){ try{ return localStorage.getItem(pKey('gemaraAdminOpenV1')) === '1'; }catch(e){ return false; } }
+  function adminOpenAll(){ return adminDeviceOn() || adminProfileOn(); }
+  function setAdminDevice(on){
+    try{ if(on) localStorage.setItem(ADMIN_DEVICE_KEY, '1'); else localStorage.removeItem(ADMIN_DEVICE_KEY); }catch(e){}
+  }
+  function setAdminProfile(on){
     try{ if(on) localStorage.setItem(pKey('gemaraAdminOpenV1'), '1'); else localStorage.removeItem(pKey('gemaraAdminOpenV1')); }catch(e){}
   }
   function isUnlocked(idx){
@@ -6630,18 +6638,45 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnOpenMap').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnMapHome').addEventListener('click', function(){ show('home'); });
   function refreshAdminOpenButton(){
-    var b = document.getElementById('btnAdminOpenAll'); if(!b) return;
-    var on = adminOpenAll();
-    b.textContent = on ? '🔒 החזרת הנעילה הרגילה' : '🔓 פתיחת כל הסוגיות (קוד מנהל)';
-    var n = document.getElementById('adminOpenNote'); if(n) n.hidden = !on;
+    var n = document.getElementById('adminOpenNote'), b = document.getElementById('btnAdminOpenAll');
+    var dev = adminDeviceOn(), prof = adminProfileOn();
+    if(n) n.hidden = !(dev || prof);
+    var nt = document.getElementById('adminOpenNoteText');
+    if(nt) nt.textContent = dev ? '🔓 מצב מנהל פעיל בדפדפן הזה: כל הסוגיות פתוחות לכל המשתמשים. ההתקדמות והכוכבים נשמרים כרגיל.' : '🔓 כל הסוגיות פתוחות למשתמש הזה. ההתקדמות והכוכבים נשמרים כרגיל.';
+    var off = document.getElementById('btnAdminOff'); if(off) off.hidden = !dev;
+    if(b){
+      b.hidden = dev;
+      b.textContent = prof ? '🔒 החזרת הנעילה הרגילה' : '🔓 פתיחת כל הסוגיות (קוד מנהל)';
+    }
   }
+  document.getElementById('btnAdminOff').addEventListener('click', function(){
+    setAdminDevice(false); refreshAdminOpenButton(); renderMap();
+  });
   document.getElementById('btnAdminOpenAll').addEventListener('click', function(){
-    if(adminOpenAll()){ setAdminOpenAll(false); refreshAdminOpenButton(); renderMap(); return; }
-    requestAdminSkip(function(){ setAdminOpenAll(true); refreshAdminOpenButton(); renderMap(); }, {
+    if(adminProfileOn()){ setAdminProfile(false); refreshAdminOpenButton(); renderMap(); return; }
+    requestAdminSkip(function(){ setAdminProfile(true); refreshAdminOpenButton(); renderMap(); }, {
       title: 'פתיחת כל הסוגיות',
       text: 'הזינו את קוד המנהל כדי לפתוח למשתמש הזה את כל הסוגיות, בלי לסיים את הקודמות. אפשר להחזיר את הנעילה הרגילה בכל רגע.'
     });
   });
+  // hidden entry: open the app with "?admin" (once per browser), enter the admin code; the same address turns it off again
+  function handleAdminParam(){
+    var params;
+    try{ params = new URLSearchParams(location.search); }catch(e){ return; }
+    if(!params.has('admin')) return;
+    params.delete('admin');
+    try{ history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash); }catch(e){}
+    var turnOff = adminDeviceOn();
+    requestAdminSkip(function(){
+      setAdminDevice(!turnOff); refreshAdminOpenButton(); renderMap();
+    }, turnOff ? {
+      title: 'כיבוי מצב מנהל',
+      text: 'מצב מנהל פעיל בדפדפן הזה (כל הסוגיות פתוחות). הזינו את קוד המנהל כדי לכבות אותו.'
+    } : {
+      title: 'מצב מנהל — כל הסוגיות פתוחות',
+      text: 'הזינו את קוד המנהל כדי לפתוח את כל הסוגיות בדפדפן הזה, לכל המשתמשים בו. הכתובת עם admin? תכבה את המצב שוב.'
+    });
+  }
   document.getElementById('btnSummaryMap').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnToggleChassidic').addEventListener('click', function(){
     var el = document.getElementById('summaryChassidic');
@@ -6676,4 +6711,5 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
   }
   start();
+  handleAdminParam();
 })();
