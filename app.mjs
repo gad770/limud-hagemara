@@ -4772,6 +4772,14 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var pinEl = document.getElementById('welcomePinInput');
     var pin = pinEl ? pinEl.value.trim() : '';
     var name = document.getElementById('welcomeNameInput').value;
+    if(normalizeProfileName(name) === 'מנהל' && pin){
+      // manager profile: the code field here is the admin code, not a cloud-sync PIN
+      if(pin !== ADMIN_SKIP_CODE){ setWelcomeMsg('קוד מנהל שגוי'); return; }
+      try{ sessionStorage.setItem('gemaraManagerCodeOk','1'); }catch(e){}
+      handleWelcomeSubmit(name);
+      if(normalizeProfileName(activeProfile().name) === 'מנהל'){ setAdminProfile(true); refreshAdminOpenButton(); renderMap(); }
+      return;
+    }
     if(pin){ cloudSignInOrRegister(name, pin, document.getElementById('welcomeRemember').checked); return; }
     handleWelcomeSubmit(name);
   });
@@ -6664,6 +6672,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function handleManagerProfile(){
     var prof = activeProfile();
     if(!prof || normalizeProfileName(prof.name) !== 'מנהל' || adminOpenAll()) return;
+    try{ if(sessionStorage.getItem('gemaraManagerCodeOk')){ sessionStorage.removeItem('gemaraManagerCodeOk'); setAdminProfile(true); refreshAdminOpenButton(); renderMap(); return; } }catch(e){}
     var flag = 'gemaraManagerAsked:' + prof.id;
     try{ if(sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); }catch(e){}
     requestAdminSkip(function(){
