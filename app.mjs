@@ -6660,6 +6660,19 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     });
   });
   // hidden entry: open the app with "?admin" (once per browser), enter the admin code; the same address turns it off again
+  // a profile named "מנהל" asks for the admin code once per session; approving opens everything for that profile (kept until switched off)
+  function handleManagerProfile(){
+    var prof = activeProfile();
+    if(!prof || normalizeProfileName(prof.name) !== 'מנהל' || adminOpenAll()) return;
+    var flag = 'gemaraManagerAsked:' + prof.id;
+    try{ if(sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); }catch(e){}
+    requestAdminSkip(function(){
+      setAdminProfile(true); refreshAdminOpenButton(); renderMap();
+    }, {
+      title: 'פרופיל מנהל',
+      text: 'הזינו את קוד המנהל כדי לפתוח את כל הסוגיות בפרופיל הזה. אפשר ללחוץ ביטול ולהמשיך כרגיל.'
+    });
+  }
   function handleAdminParam(){
     var params;
     try{ params = new URLSearchParams(location.search); }catch(e){ return; }
@@ -6711,5 +6724,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
   }
   start();
+  var hadAdminParam = /[?&]admin\b/.test(location.search);
   handleAdminParam();
+  if(!hadAdminParam) handleManagerProfile();
 })();
