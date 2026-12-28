@@ -1400,7 +1400,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   ['btnTip','btnDict','btnAramDict','btnBadges'].forEach(function(id){
     document.getElementById(id).addEventListener('click',function(){ studyMenu.close(); });
   });
-  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox'];
+  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview'];
   function show(view){
     if((view === 'parent-dashboard' || view === 'parentquiz') && !parentUnlocked){ openParentLock(false); return; }
     if(parentUnlocked && ['parent-dashboard','parent-lock','parentquiz'].indexOf(view) === -1) clearParentAccess();
@@ -1509,6 +1509,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function renderHomeChallengeButtons(){
     var pool = learnedTermIndex();
     renderHomeSrs(pool);
+    tbRsrsRenderHome();
     var dailyBtn = document.getElementById('btnDailyChallenge');
     var status = document.getElementById('homeChallengeStatus');
     document.getElementById('btnRandomQuiz').disabled = pool.length < 4;
@@ -2500,6 +2501,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(tbRoleState[sugyaIdx]) return;
     var chosen = opts[i];
     tbRoleState[sugyaIdx] = {opts:opts, chosen:chosen, correct: chosen === step.role};
+    tbRsrsRegister(currentSugya.id, sugyaIdx, chosen === step.role);
     tbRenderRoleReview(step, tbRoleState[sugyaIdx]);
     tbFillMarked(document.getElementById('sugyaText'), displayText(step.text), step.roleCue);
     tbShowContentQ(true);
@@ -2601,6 +2603,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     row.hidden = !tbSugyaHasRoles(s);
     tbSummarySugya = s;
     tbOgSetupSummary(s);
+    tbMiniSetupSummary(s);
   }
   var tbSummarySugya = null;
   document.getElementById('btnSummaryFlow').addEventListener('click', function(){
@@ -2633,11 +2636,11 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   // the playable cards of a sugya: tagged steps that have a plain-Hebrew label (consecutive identical labels merged)
   function tbOgNodes(s){
     var out = [], prev = null;
-    ((s && s.steps) || []).forEach(function(stp){
+    ((s && s.steps) || []).forEach(function(stp, si){
       if(!stp.role || !stp.roleLabel){ prev = null; return; }
       if(stp.roleLabel === prev) return;
       prev = stp.roleLabel;
-      out.push({role:stp.role, role2:stp.role2 || '', label:stp.roleLabel, text:stp.text});
+      out.push({role:stp.role, role2:stp.role2 || '', label:stp.roleLabel, text:stp.text, idx:si});
     });
     return out;
   }
@@ -2739,7 +2742,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       } else {
         st.banner = {kind:'great', text:'👏 יפה מאוד! הסידור נכון. שימו לב איך כל מהלך נשען על הקודם לו.'};
       }
-      if(!shown){ tbOgMarkDone(s.id); if(onDone) onDone(s.id); }
+      if(!shown){ tbOgMarkDone(s.id); all.forEach(function(nd){ tbRsrsRegister(s.id, nd.idx, true); }); if(onDone) onDone(s.id); }
       render('none');
     }
     function render(focus){
@@ -2921,6 +2924,434 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
   });
 
+  // ---- mini games: "find the dispute", "who said it?" and spaced review of the sugya moves (practice only: no mastery, no coins) ----
+  function tbMiniKey(){ return pKey('gemaraMiniStarsV1'); }
+  function tbMiniMap(){
+    try{ var m = JSON.parse(localStorage.getItem(tbMiniKey()) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }catch(e){ return {}; }
+  }
+  function tbMiniStarsOf(k){ return tbMiniMap()[k] || 0; }
+  function tbStarsText(n){ return n > 0 ? ' ' + '⭐'.repeat(n) : ''; }
+  function tbMiniAward(k, correct, total){
+    var ratio = total ? correct / total : 0;
+    var stars = correct === 0 ? 0 : (ratio >= 0.9 ? 3 : (ratio >= 0.6 ? 2 : 1));
+    if(stars > 0){
+      var m = tbMiniMap();
+      if((m[k] || 0) < stars){ m[k] = stars; try{ localStorage.setItem(tbMiniKey(), JSON.stringify(m)); }catch(e){} }
+    }
+    logActiveDay(); saveMeta(); renderTop();
+    return stars;
+  }
+  // generic multiple-choice runner. question = {prompt, quote?, source?, choices:[correct first, ...wrong], why?}
+  function tbQuizRun(box, o){
+    var gen = (box.__tbQGen || 0) + 1;
+    box.__tbQGen = gen;
+    var qs = o.questions, i = 0, ok = 0;
+    function alive(){ return box.__tbQGen === gen; }
+    function frame(){
+      box.innerHTML = '';
+      var wrap = tbOgEl('div', 'tb-og');
+      var hd = tbOgEl('div', 'tb-og-head');
+      hd.appendChild(tbOgEl('h3', 'tb-og-title', o.title));
+      var close = tbOgEl('button', 'btn btn-ghost tb-og-close', '✕ סגירה');
+      close.type = 'button';
+      close.addEventListener('click', function(){ box.__tbQGen = (box.__tbQGen || 0) + 1; o.onClose(); });
+      hd.appendChild(close);
+      wrap.appendChild(hd);
+      if(o.sub) wrap.appendChild(tbOgEl('div', 'tb-og-sub', o.sub));
+      box.appendChild(wrap);
+      return wrap;
+    }
+    function render(){
+      if(!alive()) return;
+      var q = qs[i], wrap = frame(), answered = false;
+      wrap.appendChild(tbOgEl('p', 'tb-og-note', 'שאלה ' + (i + 1) + ' מתוך ' + qs.length));
+      if(q.quote){
+        wrap.appendChild(tbOgEl('div', 'tb-mini-quote', q.quote));
+        if(q.source) wrap.appendChild(tbOgEl('div', 'tb-og-sub', q.source));
+      }
+      wrap.appendChild(tbOgEl('h3', 'tb-mini-prompt', q.prompt));
+      var opts = shuffleArr(q.choices.map(function(t, k){ return {t:t, ok:k === 0}; }));
+      var grid = tbOgEl('div', 'choice-grid');
+      var banner = tbOgEl('div', 'banner');
+      banner.hidden = true; banner.setAttribute('aria-live', 'polite');
+      var next = tbOgEl('button', 'btn btn-primary', i === qs.length - 1 ? 'לתוצאה ←' : 'הבא ←');
+      next.type = 'button'; next.hidden = true;
+      opts.forEach(function(op){
+        var b = tbOgEl('button', 'choice', op.t);
+        b.type = 'button';
+        b.addEventListener('click', function(){
+          if(answered || !alive()) return;
+          answered = true;
+          if(op.ok) ok++;
+          Array.prototype.forEach.call(grid.children, function(btn, k){
+            btn.disabled = true;
+            if(opts[k].ok) btn.classList.add('correct'); else if(opts[k] === op) btn.classList.add('wrong');
+          });
+          banner.hidden = false;
+          banner.className = 'banner ' + (op.ok ? 'great' : 'good');
+          banner.textContent = (op.ok ? '✅ נכון!' : 'כמעט — התשובה הנכונה מסומנת.') + (q.why ? ' ' + q.why : '');
+          next.hidden = false;
+          try{ next.focus(); }catch(e){}
+        });
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
+      wrap.appendChild(banner);
+      var row = tbOgEl('div', 'btn-row');
+      row.appendChild(next);
+      wrap.appendChild(row);
+      next.addEventListener('click', function(){
+        if(!alive()) return;
+        if(i < qs.length - 1){ i++; render(); } else result();
+      });
+    }
+    function result(){
+      var stars = o.onFinish ? o.onFinish(ok, qs.length) : 0;
+      var wrap = frame();
+      var good = ok >= qs.length - (qs.length > 3 ? 1 : 0) && ok > 0;
+      var ban = tbOgEl('div', 'banner ' + (good ? 'great' : 'good'),
+        'ענית נכון על ' + ok + ' מתוך ' + qs.length + '.' + tbStarsText(stars) + (good ? ' כל הכבוד!' : ' אפשר לנסות שוב ולשפר.'));
+      wrap.appendChild(ban);
+      var row = tbOgEl('div', 'btn-row');
+      if(o.rebuild){
+        var again = tbOgEl('button', 'btn btn-primary', '🔁 שחקו שוב');
+        again.type = 'button';
+        again.addEventListener('click', function(){
+          if(!alive()) return;
+          var nq = o.rebuild();
+          if(nq && nq.length){ qs = nq; i = 0; ok = 0; render(); }
+        });
+        row.appendChild(again);
+      }
+      var fin = tbOgEl('button', 'btn btn-ghost', 'סגירה');
+      fin.type = 'button';
+      fin.addEventListener('click', function(){ box.__tbQGen = (box.__tbQGen || 0) + 1; o.onClose(); });
+      row.appendChild(fin);
+      wrap.appendChild(row);
+    }
+    render();
+  }
+
+  // ---- 1) "find the dispute" (sugya.dispute) ----
+  function tbDisputeValid(s){
+    var d = s && s.dispute;
+    return !!(d && d.topic && Array.isArray(d.sides) && d.sides.length >= 2 && d.sides.every(function(x){ return x && x.who && x.says; }));
+  }
+  function tbChapterOfSugya(id){ return CHAPTERS.filter(function(ch){ return ch.sugyaIds.indexOf(id) !== -1; })[0] || null; }
+  function tbDisputeQuestions(s){
+    if(!tbDisputeValid(s)) return [];
+    var d = s.dispute, qs = [], title = tbSugyaTitle(s.id);
+    var wrong = (d.disputeWrong || s.disputeWrong || []).filter(function(t){ return t && t !== d.topic; });
+    if(wrong.length < 3){
+      var ch = tbChapterOfSugya(s.id), data = ch && chapterData.get(ch.id);
+      var others = [];
+      if(data) Object.keys(data.sugyas).forEach(function(id){
+        var o = data.sugyas[id];
+        if(id !== s.id && tbDisputeValid(o) && o.dispute.topic !== d.topic && wrong.indexOf(o.dispute.topic) === -1) others.push(o.dispute.topic);
+      });
+      wrong = wrong.concat(shuffleArr(others).slice(0, 3 - wrong.length));
+    }
+    if(wrong.length >= 2){
+      qs.push({prompt:'על מה חולקים בסוגיה הזאת?', source:title, choices:[d.topic].concat(shuffleArr(wrong.slice()).slice(0, 3)), why:d.reason || ''});
+    }
+    var names = [];
+    d.sides.forEach(function(x){ if(names.indexOf(x.who) === -1) names.push(x.who); });
+    shuffleArr(d.sides.slice(0, 4)).forEach(function(x){
+      var rest = names.filter(function(n){ return n !== x.who; });
+      if(!rest.length) return;
+      qs.push({prompt:'מי אומר את זה?', quote:x.says, source:title, choices:[x.who].concat(rest), why:x.who + ' — ' + x.says + '.'});
+    });
+    return qs.length >= 2 ? qs : [];
+  }
+  function tbRunDispute(box, s, onClose, onStars){
+    var qs = tbDisputeQuestions(s);
+    if(!qs.length) return false;
+    tbQuizRun(box, {
+      title:'⚖️ מצא את המחלוקת', sub:tbSugyaTitle(s.id), questions:qs, onClose:onClose,
+      rebuild:function(){ return tbDisputeQuestions(s); },
+      onFinish:function(c, t){ var st = tbMiniAward('d:' + s.id, c, t); if(onStars) onStars(); return st; }
+    });
+    return true;
+  }
+
+  // ---- 2) "who said it?" (sugya.whoSaid) ----
+  function tbWhoItems(s){
+    return ((s && s.whoSaid) || []).filter(function(x){
+      return x && x.quote && x.who && Array.isArray(x.wrong) && x.wrong.length >= 2;
+    });
+  }
+  function tbWhoQuestions(pool, n){
+    return shuffleArr(pool.slice()).slice(0, n).map(function(p){
+      var x = p.item;
+      return {prompt:'מי אמר?', quote:'״' + x.quote + '״', source:tbSugyaTitle(p.id),
+        choices:[x.who].concat(shuffleArr(x.wrong.slice()).slice(0, 3)),
+        why:(x.why || '') };
+    });
+  }
+  function tbRunWho(box, pool, n, onClose, award, onStars){
+    if(!pool.length) return false;
+    tbQuizRun(box, {
+      title:'🗣️ מי אמר?', sub:n < pool.length ? 'שאלות אקראיות מסוגיות שכבר למדתם' : '', questions:tbWhoQuestions(pool, n), onClose:onClose,
+      rebuild:function(){ return tbWhoQuestions(pool, n); },
+      onFinish:function(c, t){ var st = tbMiniAward(award, c, t); if(onStars) onStars(); return st; }
+    });
+    return true;
+  }
+  function tbWhoPoolFromSugya(s){ return tbWhoItems(s).map(function(x){ return {id:s.id, item:x}; }); }
+  function tbWhoPoolActiveChapter(){
+    var pool = [];
+    (activeChapter().units || []).forEach(function(u){
+      var s = SUGYA_BY_ID[u.id];
+      if(s && progress[u.id] && progress[u.id].mastered) pool = pool.concat(tbWhoPoolFromSugya(s));
+    });
+    return pool;
+  }
+
+  // summary screen entries for both games
+  function tbMiniSetupSummary(s){
+    var row = document.getElementById('summaryPracticeRow'), box = document.getElementById('summaryPracticeBox');
+    var bd = document.getElementById('btnSummaryDispute'), bw = document.getElementById('btnSummaryWho');
+    box.__tbQGen = (box.__tbQGen || 0) + 1;
+    box.hidden = true; box.innerHTML = '';
+    var hasD = tbDisputeQuestions(s).length > 0, hasW = tbWhoItems(s).length > 0;
+    bd.hidden = !hasD; bw.hidden = !hasW; row.hidden = !(hasD || hasW);
+    bd.setAttribute('aria-expanded', 'false'); bw.setAttribute('aria-expanded', 'false');
+    tbMiniSummaryLabels(s);
+  }
+  function tbMiniSummaryLabels(s){
+    document.getElementById('btnSummaryDispute').textContent = '⚖️ מצא את המחלוקת' + tbStarsText(tbMiniStarsOf('d:' + s.id));
+    document.getElementById('btnSummaryWho').textContent = '🗣️ מי אמר?' + tbStarsText(tbMiniStarsOf('w:' + s.id));
+  }
+  function tbMiniSummaryToggle(btn, runner){
+    var s = tbSummarySugya, box = document.getElementById('summaryPracticeBox');
+    if(!s) return;
+    var wasOpen = !box.hidden && btn.getAttribute('aria-expanded') === 'true';
+    function closeBox(){
+      box.__tbQGen = (box.__tbQGen || 0) + 1;
+      box.hidden = true; box.innerHTML = '';
+      document.getElementById('btnSummaryDispute').setAttribute('aria-expanded', 'false');
+      document.getElementById('btnSummaryWho').setAttribute('aria-expanded', 'false');
+    }
+    closeBox();
+    if(wasOpen) return;
+    box.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    if(!runner(box, s, closeBox, function(){ tbMiniSummaryLabels(s); })){ closeBox(); return; }
+    try{ box.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+  }
+  document.getElementById('btnSummaryDispute').addEventListener('click', function(){
+    tbMiniSummaryToggle(this, function(box, s, close, stars){ return tbRunDispute(box, s, close, stars); });
+  });
+  document.getElementById('btnSummaryWho').addEventListener('click', function(){
+    tbMiniSummaryToggle(this, function(box, s, close, stars){ return tbRunWho(box, tbWhoPoolFromSugya(s), 4, close, 'w:' + s.id, stars); });
+  });
+
+  // ---- 3) spaced review of the sugya moves (Leitner boxes 1/3/7/14 days), stored per profile and synced ----
+  var TB_RSRS_DAYS = [1, 3, 7, 14];
+  var TB_RSRS_MAX = 8;
+  function tbRsrsKey(){ return pKey('gemaraRoleSrsV1'); }
+  function tbRsrsLoad(){
+    try{ var m = JSON.parse(localStorage.getItem(tbRsrsKey()) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }catch(e){ return {}; }
+  }
+  function tbRsrsSave(m){ try{ localStorage.setItem(tbRsrsKey(), JSON.stringify(m)); }catch(e){} }
+  function tbRsrsDue(box){ return dateStr(addDays(new Date(), TB_RSRS_DAYS[box - 1])); }
+  // first time a step is answered (role question or solved order game): enter the schedule; later answers go through tbRsrsApply
+  function tbRsrsRegister(sid, idx, correct){
+    if(!sid || !(idx >= 0)) return;
+    var m = tbRsrsLoad(), id = sid + '#' + idx;
+    if(m[id]) return;
+    var box = correct ? 2 : 1;
+    m[id] = {box:box, dueDate:tbRsrsDue(box)};
+    tbRsrsSave(m);
+  }
+  function tbRsrsApply(id, correct){
+    var m = tbRsrsLoad(), cur = m[id] || {box:1};
+    var box = correct ? Math.min((cur.box || 1) + 1, TB_RSRS_DAYS.length) : 1;
+    m[id] = {box:box, dueDate:tbRsrsDue(box)};
+    tbRsrsSave(m);
+    return TB_RSRS_DAYS[box - 1];
+  }
+  function tbRsrsParse(id){
+    var k = id.lastIndexOf('#');
+    return k > 0 ? {sid:id.slice(0, k), idx:parseInt(id.slice(k + 1), 10)} : null;
+  }
+  function tbRsrsDueIds(){
+    var m = tbRsrsLoad(), today = todayStr(), out = [];
+    Object.keys(m).forEach(function(id){
+      var e = m[id], p = tbRsrsParse(id);
+      if(!p || !e || typeof e.dueDate !== 'string' || e.dueDate > today || !catalogSugyas.has(p.sid)) return;
+      var s = SUGYA_BY_ID[p.sid];
+      if(s && !(s.steps[p.idx] && s.steps[p.idx].role)) return;
+      out.push({id:id, due:e.dueDate});
+    });
+    out.sort(function(a, b){ return a.due < b.due ? -1 : (a.due > b.due ? 1 : 0); });
+    return out.map(function(x){ return x.id; });
+  }
+  async function tbRsrsLoadContent(){
+    var need = new Set();
+    tbRsrsDueIds().forEach(function(id){ var ch = tbChapterOfSugya(tbRsrsParse(id).sid); if(ch) need.add(ch.id); });
+    await Promise.all(Array.from(need, function(c){ return loadChapter(c); }));
+  }
+  function tbRsrsCountText(n){ return n === 1 ? 'מהלך אחד מחכה לחזרה' : n + ' מהלכים מחכים לחזרה'; }
+  function tbRsrsRenderHome(){
+    var n = tbRsrsDueIds().length;
+    document.getElementById('homeRoleReviewBox').hidden = n === 0;
+    document.getElementById('homeRoleReviewStatus').textContent = n ? tbRsrsCountText(n) + ' היום!' : '';
+  }
+  var tbRvState = null, tbRvReturn = 'home';
+  function tbRvSnippet(step){
+    var disp = displayText(step.text), sp = tbFindSpan(disp, step.roleCue);
+    var re = /\S+/g, m, words = 0, cut = 0;
+    while((m = re.exec(disp))){
+      words++; cut = m.index + m[0].length;
+      if(words >= 32 && (!sp || cut >= sp[1])) break;
+    }
+    return cut >= disp.length ? disp : disp.slice(0, cut) + ' …';
+  }
+  function tbRvStart(returnTo){
+    tbRvReturn = returnTo || 'home';
+    var ids = tbRsrsDueIds().filter(function(id){ var p = tbRsrsParse(id); return SUGYA_BY_ID[p.sid] && SUGYA_BY_ID[p.sid].steps[p.idx] && SUGYA_BY_ID[p.sid].steps[p.idx].role; });
+    show('rolereview');
+    var body = document.getElementById('roleReviewBody');
+    body.innerHTML = '';
+    if(!ids.length){
+      tbRvState = null;
+      document.getElementById('roleReviewProgress').textContent = '';
+      body.appendChild(tbOgEl('div', 'banner good', 'אין כרגע מהלכים שמחכים לחזרה. 🎉 כשתענו על שאלות ״מה הגמרא עושה בשלב הזה?״ בסוגיות, הן יחזרו אליכם כאן אחרי יום, 3 ימים, שבוע ושבועיים.'));
+      return;
+    }
+    tbRvState = {ids:shuffleArr(ids.slice(0, TB_RSRS_MAX)), i:0, ok:0};
+    tbRvRender();
+  }
+  function tbRvRender(){
+    var st = tbRvState, body = document.getElementById('roleReviewBody');
+    var id = st.ids[st.i], p = tbRsrsParse(id), s = SUGYA_BY_ID[p.sid], step = s.steps[p.idx];
+    body.innerHTML = '';
+    document.getElementById('roleReviewProgress').textContent = 'שאלה ' + (st.i + 1) + ' מתוך ' + st.ids.length;
+    var card = tbOgEl('div', 'gemara-card');
+    var txt = tbOgEl('div', 'gemara-text tb-rv-text');
+    var snippet = tbRvSnippet(step);
+    txt.textContent = snippet;
+    card.appendChild(txt);
+    card.appendChild(tbOgEl('div', 'gemara-source', tbSugyaTitle(p.sid)));
+    body.appendChild(card);
+    body.appendChild(tbOgEl('h3', 'tb-mini-prompt', '🧰 מה הגמרא עושה בשלב הזה?'));
+    var opts = tbOptions(step.role, step.role2), answered = false;
+    var grid = tbOgEl('div', 'choice-grid');
+    var banner = tbOgEl('div', 'banner');
+    banner.hidden = true; banner.setAttribute('aria-live', 'polite');
+    var row = tbOgEl('div', 'btn-row');
+    var next = tbOgEl('button', 'btn btn-primary', st.i === st.ids.length - 1 ? 'לתוצאה ←' : 'הבא ←');
+    next.type = 'button'; next.hidden = true;
+    row.appendChild(next);
+    opts.forEach(function(r){
+      var b = tbOgEl('button', 'choice', tbRoleLabel(r));
+      b.type = 'button';
+      b.addEventListener('click', function(){
+        if(answered) return;
+        answered = true;
+        var ok = r === step.role;
+        if(ok) st.ok++;
+        var days = tbRsrsApply(id, ok);
+        Array.prototype.forEach.call(grid.children, function(btn, k){
+          btn.disabled = true;
+          if(opts[k] === step.role) btn.classList.add('correct'); else if(opts[k] === r) btn.classList.add('wrong');
+        });
+        tbFillMarked(txt, snippet, step.roleCue);
+        banner.hidden = false;
+        banner.className = 'banner ' + (ok ? 'great' : 'good');
+        banner.textContent = tbRoleFeedback(step, {correct:ok}) + (ok ? ' נחזור על זה שוב בעוד ' + (days === 1 ? 'יום' : days + ' ימים') + '.' : ' נחזור על זה מחר.');
+        next.hidden = false;
+        try{ next.focus(); }catch(e){}
+      });
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+    body.appendChild(banner);
+    body.appendChild(row);
+    next.addEventListener('click', function(){
+      if(st.i < st.ids.length - 1){ st.i++; tbRvRender(); return; }
+      tbRvFinish();
+    });
+  }
+  function tbRvFinish(){
+    var st = tbRvState, body = document.getElementById('roleReviewBody');
+    logActiveDay(); saveMeta(); renderTop();
+    var ratio = st.ok / st.ids.length, good = ratio >= 0.8;
+    body.innerHTML = '';
+    document.getElementById('roleReviewProgress').textContent = '';
+    body.appendChild(tbOgEl('div', 'banner ' + (good ? 'great' : 'good'),
+      'סיימתם את החזרה: ' + st.ok + ' מתוך ' + st.ids.length + ' נכונות.' + (good ? ' כל הכבוד!' : ' מה שהתפספס יחזור אליכם מחר.')));
+    tbRvState = null;
+    var left = tbRsrsDueIds().length;
+    if(left) body.appendChild(tbOgEl('p', 'lede', 'עוד ' + tbRsrsCountText(left) + '. אפשר להמשיך עוד סבב.'));
+    var row = tbOgEl('div', 'btn-row');
+    if(left){
+      var more = tbOgEl('button', 'btn btn-primary', '🔁 סבב נוסף');
+      more.type = 'button';
+      more.addEventListener('click', function(){ tbRvStart(tbRvReturn); });
+      row.appendChild(more);
+    }
+    body.appendChild(row);
+  }
+  document.getElementById('btnHomeRoleReview').addEventListener('click', function(){
+    withContent(this, tbRsrsLoadContent, function(){ tbRvStart('home'); });
+  });
+  document.getElementById('btnToolboxReview').addEventListener('click', function(){
+    withContent(this, tbRsrsLoadContent, function(){ tbRvStart('toolbox'); });
+  });
+  document.getElementById('btnRoleReviewBack').addEventListener('click', function(){
+    tbRvState = null;
+    if(tbRvReturn === 'toolbox') openToolbox('home'); else show('home');
+  });
+
+  // toolbox sections for the three features
+  function tbRenderToolboxPractice(){
+    var n = tbRsrsDueIds().length;
+    document.getElementById('toolboxReviewStatus').textContent = n
+      ? tbRsrsCountText(n) + '. אפשר לחזור על עד ' + TB_RSRS_MAX + ' בכל פעם.'
+      : 'אין כרגע מהלכים שמחכים לחזרה. כל מהלך שתענו עליו בשאלת ״מה הגמרא עושה בשלב הזה?״ בסוגיה יחזור לכאן אחרי יום, 3 ימים, שבוע ושבועיים.';
+    document.getElementById('btnToolboxReview').disabled = !n;
+    var whoBox = document.getElementById('toolboxWhoBox'), dBox = document.getElementById('toolboxDisputeBox');
+    [whoBox, dBox].forEach(function(b){ b.__tbQGen = (b.__tbQGen || 0) + 1; b.hidden = true; b.innerHTML = ''; });
+    var pool = tbWhoPoolActiveChapter();
+    var whoBtn = document.getElementById('btnToolboxWho');
+    whoBtn.disabled = !pool.length;
+    document.getElementById('toolboxWhoStatus').textContent = pool.length
+      ? 'מביאים ציטוט מסוגיות שכבר למדתם בפרק הזה — ואתם מנחשים מי אמר אותו.'
+      : 'עדיין אין בפרק הזה סוגיה שסיימתם שיש בה שאלות ״מי אמר?״. כשתסיימו סוגיה כזאת, השאלות שלה יופיעו כאן.';
+    var list = document.getElementById('toolboxDisputeList');
+    list.innerHTML = '';
+    var withD = (activeChapter().units || []).map(function(u){ return u.id; }).filter(function(id){
+      return SUGYA_BY_ID[id] && progress[id] && progress[id].mastered && tbDisputeQuestions(SUGYA_BY_ID[id]).length;
+    });
+    var dEmpty = document.getElementById('toolboxDisputeEmpty');
+    dEmpty.hidden = withD.length > 0;
+    withD.forEach(function(id){
+      var b = tbOgEl('button', 'unit'); b.type = 'button';
+      var ic = tbOgEl('div', 'icon', '⚖️');
+      var meta2 = tbOgEl('div', 'meta');
+      var t = tbOgEl('b', null, tbSugyaTitle(id));
+      var sub = tbOgEl('span', null, 'מצא את המחלוקת' + tbStarsText(tbMiniStarsOf('d:' + id)));
+      meta2.appendChild(t); meta2.appendChild(sub);
+      b.appendChild(ic); b.appendChild(meta2);
+      b.addEventListener('click', function(){
+        function closeBox(){ dBox.__tbQGen = (dBox.__tbQGen || 0) + 1; dBox.hidden = true; dBox.innerHTML = ''; }
+        dBox.hidden = false;
+        if(!tbRunDispute(dBox, SUGYA_BY_ID[id], closeBox, function(){ sub.textContent = 'מצא את המחלוקת' + tbStarsText(tbMiniStarsOf('d:' + id)); })) closeBox();
+        try{ dBox.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+      });
+      list.appendChild(b);
+    });
+  }
+  document.getElementById('btnToolboxWho').addEventListener('click', function(){
+    var box = document.getElementById('toolboxWhoBox');
+    function closeBox(){ box.__tbQGen = (box.__tbQGen || 0) + 1; box.hidden = true; box.innerHTML = ''; }
+    var pool = tbWhoPoolActiveChapter();
+    box.hidden = false;
+    if(!tbRunWho(box, pool, 6, closeBox, 'w:' + activeChapterId, null)) closeBox();
+    try{ box.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+  });
+
   // ---- toolbox view: the 7 moves, a short practice, and maps of mastered sugyot ----
   var tbReturnTo = 'home';
   function openToolbox(returnTo){
@@ -2959,6 +3390,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var list = document.getElementById('toolboxMapList');
     list.innerHTML = '';
     document.getElementById('toolboxMapBox').innerHTML = '';
+    tbRenderToolboxPractice();
     // chapter-aware: only the ACTIVE chapter's mastered tagged sugyot, in the chapter's own order
     var tbCh = activeChapter();
     var mastered = (tbCh.units || []).map(function(u){ return u.id; }).filter(function(id){
@@ -3083,7 +3515,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
   function chassidicHtml(d){
     var label = chassidicLabel(d.conf);
-    var srcLine = d.src ? ('<br><br><i>📚 '+label+': '+d.src+'</i>') : '<br><br><i>💭 זווית חסידית — ללא מקור מאומת</i>';
+    var srcLine = d.src ? ('<br><br><i>📚 '+label+': '+d.src+'</i>') : '<br><br><i>💭 רעיון לחיים — מחשבה של האפליקציה, לא מובאת ממקור מסוים</i>';
     return '<b>'+d.c+'</b><br><br><b>בשליחות:</b> '+d.s+'<br><b>בחינוך:</b> '+d.h+'<br><b>עם חברים:</b> '+d.f+'<br><b>בגאולה:</b> '+d.g+srcLine;
   }
   function finishSugya(){
@@ -3104,6 +3536,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var chassidic = insight && chassidicHtml(insight);
     var chassidicBtnRow = document.getElementById('btnToggleChassidicRow');
     var chassidicEl = document.getElementById('summaryChassidic');
+    document.getElementById('btnToggleChassidic').textContent = (insight && insight.src) ? '📚 זווית חסידית' : '💭 רעיון לחיים';
     if(chassidic){ chassidicBtnRow.hidden = false; chassidicEl.innerHTML = chassidic; chassidicEl.hidden = true; }
     else { chassidicBtnRow.hidden = true; chassidicEl.hidden = true; }
     tbSetupSummaryFlow(currentSugya);
@@ -5924,6 +6357,14 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       return backupMap(v, function(card){
         return backupObject(card) && backupNumber(card.box, SRS_INTERVALS.length-1) && backupDate(card.dueDate) && backupOptionalNumbers(card,['misses']);
       });
+    },
+    gemaraRoleSrsV1:function(v){
+      return backupMap(v, function(e,id){
+        return /^[A-Za-z0-9_]+#\d+$/.test(id) && backupObject(e) && backupNumber(e.box, 4) && e.box >= 1 && backupDate(e.dueDate);
+      });
+    },
+    gemaraMiniStarsV1:function(v){
+      return backupMap(v, function(n,id){ return /^[dw]:[A-Za-z0-9_]+$/.test(id) && backupNumber(n, 3); });
     },
     gemaraLastRecap:function(v){ return backupObject(v) && backupText(v.title) && backupText(v.text); },
     gemaraSeenTips:function(v){ return backupMap(v, backupFlag); },

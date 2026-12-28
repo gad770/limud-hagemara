@@ -99,6 +99,10 @@
           <p id="homeSrsStatus" aria-live="polite"></p>
           <button class="btn btn-ghost" id="btnHomeFlash" type="button">🃏 לכרטיסיות החזרה</button>
         </div>
+        <div id="homeRoleReviewBox" hidden>
+          <p id="homeRoleReviewStatus" aria-live="polite"></p>
+          <button class="btn btn-ghost" id="btnHomeRoleReview" type="button">🧰 חזרה על מהלכים</button>
+        </div>
       </div>
     </section>
 
@@ -769,12 +773,32 @@
       <div class="banner" id="toolboxQuizBanner" hidden></div>
       <div class="btn-row"><button class="btn btn-primary" id="btnToolboxQuizNext" hidden>הבא ←</button></div>
     </div>
+    <h3 style="font-size:25px; margin-top:22px">🔁 חזרה מרווחת על מהלכים</h3>
+    <p class="lede" id="toolboxReviewStatus"></p>
+    <div class="btn-row"><button class="btn btn-primary" id="btnToolboxReview" type="button">🧰 חזרה על מהלכים</button></div>
+    <h3 style="font-size:25px; margin-top:22px">🗣️ מי אמר?</h3>
+    <p class="lede" id="toolboxWhoStatus"></p>
+    <div class="btn-row"><button class="btn btn-primary" id="btnToolboxWho" type="button">🗣️ התחילו לשחק</button></div>
+    <div id="toolboxWhoBox" hidden></div>
+    <h3 style="font-size:25px; margin-top:22px">⚖️ מצא את המחלוקת</h3>
+    <p class="lede" id="toolboxDisputeEmpty">עדיין אין בפרק הזה סוגיה שסיימתם שיש בה מחלוקת לתרגול. כשתסיימו סוגיה כזאת, היא תופיע כאן.</p>
+    <div class="unit-list" id="toolboxDisputeList"></div>
+    <div id="toolboxDisputeBox" hidden></div>
     <h3 style="font-size:25px; margin-top:22px">🗺️ מפות של סוגיות שכבר למדתם</h3>
     <p class="lede" id="toolboxMapsChapter" style="font-weight:700; color:var(--ink)"></p>
     <p class="lede" id="toolboxMapsEmpty">כשתסיימו סוגיה שיש לה מפה, היא תופיע כאן.</p>
     <div class="unit-list" id="toolboxMapList"></div>
     <div id="toolboxMapBox"></div>
     <div class="btn-row"><button class="btn btn-ghost" id="btnToolboxBack">חזרה</button></div>
+  </section>
+
+  <!-- SPACED REVIEW OF SUGYA MOVES -->
+  <section class="page" id="view-rolereview" hidden>
+    <div class="eyebrow">חזרה מרווחת</div>
+    <h2>🧰 חזרה על מהלכים</h2>
+    <p class="lede" id="roleReviewProgress" aria-live="polite"></p>
+    <div id="roleReviewBody"></div>
+    <div class="btn-row"><button class="btn btn-ghost" id="btnRoleReviewBack" type="button">חזרה</button></div>
   </section>
 
   <!-- SUMMARY -->
@@ -795,6 +819,11 @@
     </div>
     <div id="summaryFlowMap" hidden></div>
     <div id="summaryOrderGame" hidden></div>
+    <div class="btn-row" id="summaryPracticeRow" hidden>
+      <button class="btn btn-ghost" id="btnSummaryDispute" type="button" aria-expanded="false" hidden>⚖️ מצא את המחלוקת</button>
+      <button class="btn btn-ghost" id="btnSummaryWho" type="button" aria-expanded="false" hidden>🗣️ מי אמר?</button>
+    </div>
+    <div id="summaryPracticeBox" hidden></div>
     <div class="btn-row">
       <button class="btn btn-primary" id="btnSummaryMap">למסלול הלימוד</button>
     </div>

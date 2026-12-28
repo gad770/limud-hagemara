@@ -463,3 +463,8 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
   .tb-og-drop,.tb-og-card{font-size:19px; padding:8px 10px}
   .tb-og-note{font-size:19px}
 }
+
+.tb-mini-quote{margin-top:10px; padding:12px 14px; border-radius:12px; background:rgba(216,169,78,.14); border:1px dashed var(--gold); font-family:'Frank Ruhl Libre',Georgia,serif; font-size:25px; line-height:1.6; color:var(--ink); overflow-wrap:anywhere}
+.tb-mini-prompt{font-size:24px; margin:14px 0 0; overflow-wrap:anywhere}
+.tb-rv-text{font-size:clamp(24px,6vw,32px); overflow-wrap:anywhere}
+#roleReviewBody .choice, .tb-og .choice{overflow-wrap:anywhere}

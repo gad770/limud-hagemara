@@ -27,7 +27,7 @@ function mergeProgress(local, remote, newest) {
   return result;
 }
 
-const entryMaps = new Set(['gemaraProgressV1', 'gemaraSrsV1', 'gemaraMissedWordsLog', 'gemaraSeenTips']);
+const entryMaps = new Set(['gemaraProgressV1', 'gemaraSrsV1', 'gemaraMissedWordsLog', 'gemaraSeenTips', 'gemaraRoleSrsV1', 'gemaraMiniStarsV1']);
 
 function mergeEntries(key, base, local, remote, localIsNewer) {
   const before = readRecord(base), ours = readRecord(local), theirs = readRecord(remote);
