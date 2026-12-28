@@ -1037,7 +1037,13 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     Object.keys(progress).forEach(function(k){ t += (progress[k] && progress[k].stars) || 0; });
     return t;
   }
+  // admin "open everything": per-profile, set with the admin code from the map screen
+  function adminOpenAll(){ try{ return localStorage.getItem(pKey('gemaraAdminOpenV1')) === '1'; }catch(e){ return false; } }
+  function setAdminOpenAll(on){
+    try{ if(on) localStorage.setItem(pKey('gemaraAdminOpenV1'), '1'); else localStorage.removeItem(pKey('gemaraAdminOpenV1')); }catch(e){}
+  }
   function isUnlocked(idx){
+    if(adminOpenAll()) return true;
     if(idx===0) return true;
     var self = activeUnits()[idx];
     if(self && !self.locked && progress[self.id] && progress[self.id].mastered) return true;
@@ -1526,6 +1532,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
 
   function renderMap(){
+    refreshAdminOpenButton();
     renderChapterSwitcher();
     document.getElementById('mapChapterTitle').textContent = chapterFull(activeChapter());
     var list = document.getElementById('unitList');
@@ -3764,13 +3771,14 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   var stationWords = [], stationMatchDone = false, stationMemoryDone = false, stationOnContinue = null;
   // ---------- admin skip (bypass a game stage without solving it) ----------
   var ADMIN_SKIP_CODE = '7707';
-  function requestAdminSkip(onApproved){
+  function requestAdminSkip(onApproved, opts){
+    opts = opts || {};
     var overlay = document.createElement('div');
     overlay.className = 'admin-skip-overlay';
     overlay.innerHTML =
       '<div class="admin-skip-box">'+
-        '<h3>דילוג למנהל</h3>'+
-        '<p>הזינו את קוד המנהל כדי לדלג לשלב הבא בלי לפתור אותו.</p>'+
+        '<h3>'+(opts.title || 'דילוג למנהל')+'</h3>'+
+        '<p>'+(opts.text || 'הזינו את קוד המנהל כדי לדלג לשלב הבא בלי לפתור אותו.')+'</p>'+
         '<input type="tel" inputmode="numeric" maxlength="4" id="adminSkipInput" placeholder="קוד">'+
         '<div class="admin-skip-err" id="adminSkipErr"></div>'+
         '<div class="btn-row">'+
@@ -4588,7 +4596,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var list = document.getElementById('storyList');
     list.innerHTML = '';
     STORY_CHAPTERS.filter(function(ch){ return ch.chapter === activeChapterId; }).forEach(function(ch){
-      var unlocked = ch.sugyas.every(function(id){ return progress[id] && progress[id].mastered; });
+      var unlocked = adminOpenAll() || ch.sugyas.every(function(id){ return progress[id] && progress[id].mastered; });
       var el = document.createElement('button');
       el.className = 'unit';
       el.setAttribute('dir','rtl');
@@ -6537,6 +6545,19 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   });
   document.getElementById('btnOpenMap').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnMapHome').addEventListener('click', function(){ show('home'); });
+  function refreshAdminOpenButton(){
+    var b = document.getElementById('btnAdminOpenAll'); if(!b) return;
+    var on = adminOpenAll();
+    b.textContent = on ? '🔒 החזרת הנעילה הרגילה' : '🔓 פתיחת כל הסוגיות (קוד מנהל)';
+    var n = document.getElementById('adminOpenNote'); if(n) n.hidden = !on;
+  }
+  document.getElementById('btnAdminOpenAll').addEventListener('click', function(){
+    if(adminOpenAll()){ setAdminOpenAll(false); refreshAdminOpenButton(); renderMap(); return; }
+    requestAdminSkip(function(){ setAdminOpenAll(true); refreshAdminOpenButton(); renderMap(); }, {
+      title: 'פתיחת כל הסוגיות',
+      text: 'הזינו את קוד המנהל כדי לפתוח למשתמש הזה את כל הסוגיות, בלי לסיים את הקודמות. אפשר להחזיר את הנעילה הרגילה בכל רגע.'
+    });
+  });
   document.getElementById('btnSummaryMap').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnToggleChassidic').addEventListener('click', function(){
     var el = document.getElementById('summaryChassidic');
