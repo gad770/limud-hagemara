@@ -650,6 +650,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     renderMap();
     renderTop();
     loadMapChapter();
+    scrollMapToResume();
   }
   function loadMapChapter(){
     var id = activeChapterId;
@@ -662,6 +663,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       if(activeChapterId !== id || currentView !== 'map') return;
       status.hidden = true;
       renderMap();
+      scrollMapToResume();
     }).catch(function(){
       if(activeChapterId !== id || currentView !== 'map') return;
       status.textContent = 'הפרק עדיין לא שמור במכשיר. התחברו לאינטרנט כדי לטעון אותו.';
@@ -669,18 +671,58 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     });
   }
   document.getElementById('btnRetryChapter').addEventListener('click',loadMapChapter);
+  // the map shows ONE chapter; the other chapters hide behind "החלפת פרק" so the unit list starts at the top of the phone screen
+  var chapterPickerOpen = false;
   function renderChapterSwitcher(){
     var el = document.getElementById('chapterSwitcher');
     if(!el) return;
     el.innerHTML = '';
+    var cur = CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || CHAPTERS[0];
+    var head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'btn btn-primary chapter-current';
+    head.setAttribute('aria-expanded', chapterPickerOpen ? 'true' : 'false');
+    head.innerHTML = cur.icon + ' ' + cur.title + ' (' + chapterDoneCount(cur) + '/' + chapterTotalCount(cur) + ') · החלפת פרק ' + (chapterPickerOpen ? '▴' : '▾');
+    head.addEventListener('click', function(){ chapterPickerOpen = !chapterPickerOpen; renderChapterSwitcher(); });
+    el.appendChild(head);
+    if(!chapterPickerOpen) return;
     CHAPTERS.forEach(function(ch){
-      var active = ch.id === activeChapterId;
+      if(ch.id === activeChapterId) return;
       var b = document.createElement('button');
-      b.className = 'btn ' + (active ? 'btn-primary' : 'btn-ghost');
+      b.type = 'button';
+      b.className = 'btn btn-ghost';
       b.innerHTML = ch.icon + ' ' + ch.title + ' (' + chapterDoneCount(ch) + '/' + chapterTotalCount(ch) + ')';
-      if(!active){ b.addEventListener('click', function(){ switchChapter(ch.id); }); }
+      b.addEventListener('click', function(){ chapterPickerOpen = false; switchChapter(ch.id); });
       el.appendChild(b);
     });
+  }
+  // ---------- map: resume at the last place ----------
+  function lastUnitKey(){ return pKey('gemaraLastUnitV1'); }
+  function readLastUnits(){ try{ return JSON.parse(localStorage.getItem(lastUnitKey())||'{}') || {}; }catch(e){ return {}; } }
+  function rememberLastUnit(id){
+    try{ var m = readLastUnits(); m[activeChapterId] = id; localStorage.setItem(lastUnitKey(), JSON.stringify(m)); }catch(e){}
+  }
+  function mapResumeId(){
+    var units = activeUnits();
+    var ids = units.map(function(u){ return u.id; });
+    var saved = readStudyBookmark();
+    if(saved && saved.chapter === activeChapterId && ids.indexOf(saved.id) >= 0) return saved.id;
+    var last = readLastUnits()[activeChapterId];
+    var li = ids.indexOf(last);
+    if(li >= 0){
+      if(!(progress[last] && progress[last].mastered)) return last;
+      for(var i=li+1;i<units.length;i++){
+        if(!units[i].locked && !(progress[units[i].id] && progress[units[i].id].mastered)) return units[i].id;
+      }
+    }
+    var t = currentStudyTarget();
+    return t && t.unit ? t.unit.id : null;
+  }
+  function scrollMapToResume(){
+    var list = document.getElementById('unitList');
+    if(!list) return;
+    var el = list.querySelector('.unit-resume');
+    if(el){ try{ el.scrollIntoView({block:'center'}); }catch(e){ el.scrollIntoView(); } }
   }
 
   var GREAT = ['כל הכבוד! תפסת בול!','וואו, הבנת את זה מצוין!','אתה ממש לומד כמו תלמיד חכם!','יפה מאוד, ראש גדול!'];
@@ -1425,8 +1467,9 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     });
     currentView = view;
     contentNotice('');
-    if(view === 'map'){ renderMap(); loadMapChapter(); }
+    if(view === 'map'){ chapterPickerOpen = false; renderMap(); loadMapChapter(); }
     window.scrollTo(0,0);
+    if(view === 'map') scrollMapToResume();
     showWizardTip(view, false);
   }
 
@@ -1538,26 +1581,37 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var list = document.getElementById('unitList');
     list.innerHTML = '';
     if(!chapterData.has(activeChapterId)) return;
+    var resumeId = mapResumeId();
+    // exact Gemara page(s) next to each sugya number in the map
+    var groupDaf = {};
+    activeUnits().forEach(function(u){
+      var sg = SUGYA_BY_ID[u.id];
+      if(!sg || groupDaf[u.group]) return;
+      var d = sg.source || tbSugyaDaf(sg) || '';
+      d = d.replace(/^בבא מציעא,\s*/, '').replace(/\s*—\s*/, ' – ');
+      if(d) groupDaf[u.group] = d;
+    });
     var lastGroup = null;
     activeUnits().forEach(function(u, idx){
       if(u.group !== lastGroup){
         lastGroup = u.group;
         var h = document.createElement('div');
         h.className = 'unit-group-label';
-        h.textContent = u.group;
+        h.textContent = u.group + (groupDaf[u.group] ? ' · ' + groupDaf[u.group] : '');
         list.appendChild(h);
       }
       var unlocked = isUnlocked(idx) && !u.locked;
       var p = progress[u.id] || {};
       var el = document.createElement('button');
-      el.className = 'unit';
+      el.className = 'unit' + (u.id === resumeId ? ' unit-resume' : '');
       el.setAttribute('dir','rtl');
+      el.setAttribute('data-unit-id', u.id);
       if(!unlocked) el.setAttribute('disabled','disabled');
       var statusText = u.locked ? 'בקרוב' : (p.mastered ? 'הושלם ✓' : (unlocked ? 'פתוח ללימוד' : 'נעול'));
       el.innerHTML =
         '<div class="icon">'+(unlocked ? u.icon : '🔒')+'</div>'+
         '<div class="meta"><b>'+u.title+'</b><span>'+u.sub+' · '+statusText+'</span></div>'+
-        '<div class="badge">'+(p.stars? ('⭐ '+p.stars) : '')+'</div>';
+        '<div class="badge">'+(p.stars? ('⭐ '+p.stars) : (u.id === resumeId ? '▶ כאן' : ''))+'</div>';
       if(unlocked){
         el.addEventListener('click', function(){ openUnit(u.id); });
       }
@@ -1623,6 +1677,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnPrSkip').addEventListener('click', finishPrerefresh);
 
   function openUnit(id,saved){
+    rememberLastUnit(id);
     if(saved?.id !== id) saved = null;
     if(SUGYA_BY_ID[id] || Object.hasOwn(chapterData.get(activeChapterId).beitDin,id)){
       var from = currentView, chapter = activeChapterId;
@@ -1845,8 +1900,36 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('lessonBanner').hidden = true;
     document.getElementById('lessonChecklist').hidden = true;
     document.getElementById('modelAnswer').hidden = true;
+    document.getElementById('mishnaSummaryBox').hidden = true;
+    document.getElementById('mishnaRashiBox').hidden = true;
     document.getElementById('lessonNextRow').hidden = true;
     document.getElementById('btnCheck').disabled = false;
+  }
+  // after the learner's own translation: the mishna summary + Rashi on the mishna (content: mishnas[].summary / .rashi)
+  function renderMishnaExtras(line){
+    var sumBox = document.getElementById('mishnaSummaryBox'), rBox = document.getElementById('mishnaRashiBox');
+    sumBox.hidden = true; rBox.hidden = true;
+    sumBox.textContent = ''; rBox.textContent = '';
+    if(line.summary){
+      var h = document.createElement('b'); h.textContent = '📝 סיכום המשנה';
+      var p = document.createElement('p'); p.textContent = line.summary;
+      sumBox.appendChild(h); sumBox.appendChild(p); sumBox.hidden = false;
+    }
+    if(line.rashi && line.rashi.length){
+      var rh = document.createElement('b'); rh.textContent = '📖 רש״י על המשנה';
+      rBox.appendChild(rh);
+      line.rashi.forEach(function(r){
+        var card = document.createElement('div'); card.className = 'mishna-rashi-item';
+        var t = document.createElement('div'); t.className = 'rashi-script';
+        var dh = document.createElement('b'); dh.textContent = r.dh + ' — ';
+        t.appendChild(dh); t.appendChild(document.createTextNode(r.text));
+        var e = document.createElement('p'); e.className = 'mishna-rashi-explain'; e.textContent = r.explain;
+        var src = document.createElement('div'); src.className = 'mishna-rashi-src'; src.textContent = r.source;
+        card.appendChild(t); card.appendChild(e); card.appendChild(src);
+        rBox.appendChild(card);
+      });
+      rBox.hidden = false;
+    }
   }
   document.getElementById('lessonInput').addEventListener('input',function(){
     if(currentLine) saveStudyBookmark(currentLine.id,{draft:this.value});
@@ -1885,6 +1968,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       var m = document.getElementById('modelAnswer');
       m.hidden = false;
       m.innerHTML = '<b>ככה אפשר לתרגם את זה:</b><br>' + currentLine.modelAnswer;
+      renderMishnaExtras(currentLine);
       var stars = r.score >= 0.85 ? 3 : (r.score >= 0.6 ? 2 : 1);
       dbSaveItem(currentLine.id, {mastered: r.score>=0.45 || lessonAttempts>=2, stars: stars, bestScore: Math.max(r.score, (progress[currentLine.id]||{}).bestScore||0), attempts: ((progress[currentLine.id]||{}).attempts||0)+1});
       document.getElementById('lessonNextRow').hidden = false;

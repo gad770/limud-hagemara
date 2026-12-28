@@ -50,3 +50,22 @@ test('new progress keys are synced like the other per-profile maps', async () =>
     assert.ok(app.includes(`${key}:function`),`${key} in BACKUP_KEYS`);
   }
 });
+
+test('every mishna has a summary and Rashi items in the expected shape', async () => {
+  let n = 0;
+  for (const chapter of CHAPTERS) {
+    const data = JSON.parse(await readFile(new URL(`../content/${chapter.id}.json`,import.meta.url),'utf8'));
+    for (const m of data.mishnas) {
+      n++;
+      const at = `${chapter.id}/${m.id}`;
+      assert.ok(typeof m.summary === 'string' && m.summary.trim(),`${at} summary`);
+      assert.ok(Array.isArray(m.rashi) && m.rashi.length <= 3,`${at} rashi list`);
+      for (const r of m.rashi) {
+        for (const f of ['dh','text','explain','source']) assert.ok(typeof r[f] === 'string' && r[f].trim(),`${at} rashi.${f}`);
+        assert.ok(r.source.startsWith('רש״י'),`${at} rashi source label`);
+      }
+      for (const t of texts([m.summary,m.rashi])) assert.ok(!t.includes('"') && !/[<>&]/.test(t),`${at} bad character in: ${t.slice(0,40)}`);
+    }
+  }
+  assert.equal(n,72);
+});

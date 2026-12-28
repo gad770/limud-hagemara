@@ -198,12 +198,11 @@
     <h2 id="mapChapterTitle">פרק המפקיד</h2>
     <p class="lede">הפרק מחולק לסוגיות. כל סוגיה פותחת ברצף משלה — אוצר מילים, משחקים, ואז פירוש הגמרא. כל יחידה פותחת את הבאה אחריה.</p>
     <div class="btn-row" id="chapterSwitcher"></div>
-    <div class="btn-row"><button class="btn btn-ghost" id="btnMapDaf" type="button">📖 צורת הדף של הפרק</button></div>
+    <div class="btn-row map-tools"><button class="btn btn-ghost btn-small" id="btnMapDaf" type="button">📖 צורת הדף של הפרק</button><button class="btn btn-ghost btn-small" id="btnAdminOpenAll" type="button">🔓 פתיחת כל הסוגיות (קוד מנהל)</button></div>
+    <p class="feature-note" id="adminOpenNote" role="status" hidden>🔓 מצב מנהל: כל הסוגיות פתוחות למשתמש הזה. ההתקדמות והכוכבים נשמרים כרגיל.</p>
     <p class="feature-note" id="chapterLoadStatus" role="status" hidden></p>
     <button class="btn btn-ghost btn-small" id="btnRetryChapter" type="button" hidden>טעינה מחדש</button>
     <div class="unit-list" id="unitList"></div>
-    <p class="feature-note" id="adminOpenNote" role="status" hidden>🔓 מצב מנהל: כל הסוגיות פתוחות למשתמש הזה. ההתקדמות והכוכבים נשמרים כרגיל.</p>
-    <div class="btn-row"><button class="btn btn-ghost btn-small" id="btnAdminOpenAll" type="button">🔓 פתיחת כל הסוגיות (קוד מנהל)</button></div>
     <div class="btn-row"><button class="btn btn-ghost" id="btnMapHome">חזרה לדף הבית</button></div>
   </section>
 
@@ -247,6 +246,8 @@
     <div class="banner" id="lessonBanner" hidden></div>
     <div class="checklist" id="lessonChecklist" hidden></div>
     <div class="model-answer" id="modelAnswer" hidden></div>
+    <div class="model-answer mishna-extra" id="mishnaSummaryBox" hidden></div>
+    <div class="model-answer mishna-extra" id="mishnaRashiBox" hidden></div>
     <div class="btn-row" id="lessonNextRow" hidden>
       <button class="btn btn-primary" id="btnLessonNext">המשך ←</button>
     </div>

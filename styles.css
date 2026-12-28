@@ -468,3 +468,18 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .tb-mini-prompt{font-size:24px; margin:14px 0 0; overflow-wrap:anywhere}
 .tb-rv-text{font-size:clamp(24px,6vw,32px); overflow-wrap:anywhere}
 #roleReviewBody .choice, .tb-og .choice{overflow-wrap:anywhere}
+
+/* map: resume point + compact chapter picker */
+.unit.unit-resume{outline:3px solid var(--gold-bright); outline-offset:2px}
+.chapter-current{flex:1 1 100%; justify-content:center; text-align:center}
+.map-tools{margin-top:10px}
+@media (max-width:600px){ #view-map > .lede{display:none} }
+
+/* mishna lesson: summary + Rashi */
+.mishna-extra{margin-top:12px}
+.mishna-extra p{margin:6px 0 0}
+.mishna-rashi-item{margin-top:10px; padding-top:10px; border-top:1px dashed var(--paper-edge)}
+.mishna-rashi-item:first-of-type{border-top:0}
+.rashi-script{font-family:'Noto Rashi Hebrew','Frank Ruhl Libre',serif; line-height:1.7}
+.mishna-rashi-explain{margin:6px 0 0}
+.mishna-rashi-src{margin-top:4px; font-size:.7em; color:var(--ink-soft)}
