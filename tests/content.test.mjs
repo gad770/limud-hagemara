@@ -75,3 +75,69 @@ test('the standalone Aramaic bundle includes the frequency dictionary and enrich
   assert.ok(data.phrases.length > 0);
   assert.ok(data.sages.length > 0);
 });
+
+test('audited flags: per-sugya "audited" marker is a clean boolean and ids are consistent', async () => {
+  // Update EXPECTED_AUDITED (and AGENTS.md) whenever a round marks more sugyot as audited.
+  const EXPECTED_AUDITED = 609;
+  // The 17 sugyot added to the project after the old audit rounds; audited in round P2.
+  const NEW_IDS = ['sp_sugya31','sp_sugya32','po_sugya15','po_sugya16','po_sugya17','po_sugya18','po_sugya19',
+    'sho_sugya13','sho_sugya14','sho_sugya15','sho_sugya16','sho_sugya17','sho_sugya18','sho_sugya19','mek_sugya16','mek_sugya17','mek_sugya18'];
+  const flaggedIds = [];
+  const allIds = new Set();
+  let total = 0;
+  for (const chapter of CHAPTERS) {
+    const data = await content(chapter.id);
+    for (const [id,sugya] of Object.entries(data.sugyas)) {
+      total++;
+      assert.ok(!allIds.has(id),`${id}: duplicate sugya id across chapters`);
+      allIds.add(id);
+      assert.ok(sugya.audited === undefined || sugya.audited === true,`${id}: audited must be true or absent`);
+      assert.equal(sugya.id,id,`${id}: id field must match its key`);
+      if (sugya.audited === true) flaggedIds.push(id);
+    }
+  }
+  assert.equal(total,609);
+  for (const id of flaggedIds) assert.ok(allIds.has(id),`${id}: flagged id does not exist`);
+  for (const id of NEW_IDS) assert.ok(allIds.has(id),`${id}: missing`);
+  for (const id of NEW_IDS) assert.ok(flaggedIds.includes(id),`${id}: audited in round P2 but not flagged`);
+  assert.equal(flaggedIds.length,EXPECTED_AUDITED);
+});
+
+test('court-case verdict polarity: marked-correct choice never starts with the opposite polarity word of the verdict', async () => {
+  // Round P3 found 5 wrong answer keys this way. Flags only when the verdict starts with a polarity
+  // word (אסור/מותר, חייב/פטור) and the marked choice starts with the opposite one.
+  const strip = t => (t || '').replace(/[֑-ׇ]/g,'').replace(/^\s*פסק הדין[:\s]*/,'').replace(/^["״\s]+/,'');
+  const PAIRS = [[['אסור','אסורה','אסורים'],['מותר','מותרת','מותרים']],[['חייב','חייבת','חייבים'],['פטור','פטורה','פטורים']]];
+  const side = t => {
+    const w = strip(t).split(/[\s,—\-:.]+/)[0];
+    const w2 = w.replace(/^[ול]/,'');
+    for (let p = 0; p < PAIRS.length; p++) for (let s = 0; s < 2; s++) if (PAIRS[p][s].includes(w) || PAIRS[p][s].includes(w2)) return `${p}${s}`;
+    return null;
+  };
+  const ALLOW = new Set([
+    // verdict and answer both state the full split ruling (מותר ערב / אסור ריבית) in a different order
+    'eizehu_neshech:en_sugya75[3]:main'
+  ]); // "<chapter>:<location>:<kind>" for legitimate exceptions, with a comment each
+  const bad = [];
+  for (const chapter of CHAPTERS) {
+    const data = await content(chapter.id);
+    const cases = [];
+    for (const [id,arr] of Object.entries(data.cases || {})) arr.forEach((c,i) => cases.push([`${id}[${i}]`,c]));
+    (data.pool || []).forEach((c,i) => cases.push([`pool[${i}]`,c]));
+    for (const [loc,c] of cases) {
+      const check = (choices,key,text,kind) => {
+        if (!Array.isArray(choices) || typeof key !== 'number' || !text) return;
+        const v = side(text);
+        const picked = choices[key];
+        const m = side(typeof picked === 'string' ? picked : picked && picked.label);
+        if (v && m && v !== m && v[0] === m[0]) {
+          const tag = `${chapter.id}:${loc}:${kind}`;
+          if (!ALLOW.has(tag)) bad.push(tag);
+        }
+      };
+      check(c.choices,c.correct,c.verdict,'main');
+      check(c.idChoices,c.idCorrect,c.idExplain,'id');
+    }
+  }
+  assert.deepEqual(bad,[],`verdict/answer-key polarity mismatch: ${bad.join(', ')}`);
+});

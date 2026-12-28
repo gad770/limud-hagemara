@@ -2164,6 +2164,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     startVocab({id:'hardWordsQuiz', mode:'random', words: sampleWordsInterleaved(pool, Math.min(10, pool.length))});
     show('vocab');
   });
+  function setAuditNote(el, sugya){
+    if(!el) return;
+    var ok = !!(sugya && sugya.audited === true);
+    el.className = ok ? 'audited-note' : 'audited-note unaudited';
+    el.textContent = ok ? '✓ ההסברים בסוגיה זו נבדקו מול ספריא ורש״י' : 'ההסברים בסוגיה זו עדיין לא נבדקו מול המקורות';
+  }
   function startSugya(sugyaData,saved){
     currentSugya = sugyaData;
     sugyaIdx = 0; sugyaCorrectCount = 0;
@@ -2225,6 +2231,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('sugyaTitle').textContent = step.bonus ? 'בונוס — להעמיק עוד' : 'הגמרא שואלת';
     document.getElementById('sugyaText').textContent = displayText(step.text);
     document.getElementById('sugyaSource').textContent = currentSugya['source'+step.source] || currentSugya.source33b;
+    setAuditNote(document.getElementById('sugyaAuditNote'), currentSugya);
     document.getElementById('sugyaQuestion').textContent = step.question;
     document.getElementById('btnSugyaPrev').hidden = sugyaIdx === 0;
     var choicesList;
@@ -2533,8 +2540,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     wrap.appendChild(h);
     var daf = tbSugyaDaf(s);
     if(daf){ var dl = document.createElement('div'); dl.className = 'tb-map-daf'; dl.textContent = daf; wrap.appendChild(dl); }
-    var aud = document.createElement('div'); aud.className = 'audited-note';
-    aud.textContent = '✓ ההסבר והסימון נבדקו מול Sefaria';
+    var aud = document.createElement('div');
+    setAuditNote(aud, s);
     wrap.appendChild(aud);
     var how = document.createElement('p'); how.className = 'tb-howto';
     how.textContent = 'כל עיגול הוא שלב אחד בדיון, לפי הסדר מלמעלה למטה. האייקון והצבע מראים מה הגמרא עושה בשלב הזה, והשורה שמתחת מסבירה במילים פשוטות מה נאמר.';
