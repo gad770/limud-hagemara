@@ -2577,8 +2577,9 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     return t || id;
   }
   function tbOptions(correct, exclude){
+    // always offer every move (except a second valid role of the same step), so the learner learns to tell all seven apart
     var others = TB_ORDER.filter(function(r){ return r !== correct && r !== exclude; });
-    return shuffleArr([correct].concat(shuffleArr(others.slice()).slice(0,3)));
+    return shuffleArr([correct].concat(others));
   }
   function tbRoleLabel(r){ return TB_ROLES[r].icon + ' ' + TB_ROLES[r].name; }
 
