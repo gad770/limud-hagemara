@@ -239,6 +239,7 @@
       <button class="btn-speak" id="btnLessonSpeak" type="button" title="השמעת הקטע">🔊 השמעה</button>
     </div>
     <div class="word-help" id="lessonWordHelp"></div>
+    <div class="btn-row"><button class="btn btn-ghost btn-small" id="btnLessonDaf" type="button">📖 הדף המלא עם רש״י</button></div>
     <textarea id="lessonInput" placeholder="כתוב כאן בעברית שלך מה אתה חושב שהמשפט אומר..."></textarea>
     <div class="btn-row">
       <button class="btn btn-primary" id="btnCheck">בדוק אותי</button>
@@ -266,7 +267,7 @@
       <div class="btn-row"><button class="btn btn-primary" id="btnToolboxOfferOpen">פתחו את ארגז הכלים</button><button class="btn btn-ghost" id="btnToolboxOfferLater">אחר כך</button></div>
     </div>
     <div class="progress-dots" id="sugyaDots"></div>
-    <div class="btn-row"><button class="btn btn-ghost btn-small" id="btnSugyaWhere" type="button" aria-expanded="false">🗺️ איפה אני בסוגיה?</button></div>
+    <div class="btn-row"><button class="btn btn-ghost btn-small" id="btnSugyaWhere" type="button" aria-expanded="false">🗺️ איפה אני בסוגיה?</button><button class="btn btn-ghost btn-small" id="btnSugyaDaf" type="button">📖 הדף המלא עם רש״י</button></div>
     <div id="sugyaWhereBox" hidden></div>
     <div class="gemara-card">
       <div class="gemara-text" id="sugyaText">—</div>
@@ -906,6 +907,27 @@
     <div class="btn-row">
       <button class="btn btn-ghost" id="btnParentChangePin" type="button">שינוי קוד</button>
       <button class="btn btn-primary" id="btnParentClose" type="button">נעילה וחזרה לדף הבית</button>
+    </div>
+  </section>
+
+  <section class="page" id="view-daf-full" hidden>
+    <div class="eyebrow">הדף כפי שהוא בגמרא</div>
+    <h2 id="dafFullTitle">הדף המלא</h2>
+    <p class="lede" id="dafFullNote">הגמרא במרכז, רש״י מימין ותוספות משמאל. הקטע שלמדתם עכשיו מסומן בצהוב.</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost btn-small" id="btnDafFullPrev" type="button">→ העמוד הקודם</button>
+      <button class="btn btn-ghost btn-small" id="btnDafFullNext" type="button">העמוד הבא ←</button>
+    </div>
+    <div class="banner good" id="dafFullMsg" hidden></div>
+    <div class="daf-full" id="dafFullBody" hidden>
+      <div class="daf-full-col daf-full-rashi"><h3>רש״י</h3><div id="dafFullRashi"></div></div>
+      <div class="daf-full-col daf-full-gemara"><h3>גמרא</h3><div id="dafFullGemara"></div></div>
+      <div class="daf-full-col daf-full-tosafot"><h3>תוספות</h3><div id="dafFullTosafot"></div></div>
+    </div>
+    <p class="feature-note">הטקסט נטען מספריא (גמרא: מהדורת וויליאם דייווידסון; רש״י ותוספות מהמהדורות שבספריא). דורש חיבור לאינטרנט.</p>
+    <div class="btn-row">
+      <a class="btn btn-ghost btn-small" id="dafFullSefaria" target="_blank" rel="noopener noreferrer">לעמוד בספריא</a>
+      <button class="btn btn-primary" id="btnDafFullBack" type="button">חזרה ללימוד</button>
     </div>
   </section>
 

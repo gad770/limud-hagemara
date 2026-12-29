@@ -1467,7 +1467,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   ['btnTip','btnDict','btnAramDict','btnBadges'].forEach(function(id){
     document.getElementById(id).addEventListener('click',function(){ studyMenu.close(); });
   });
-  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview','sugya-tools'];
+  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview','sugya-tools','daf-full'];
   function show(view){
     if((view === 'parent-dashboard' || view === 'parentquiz') && !parentUnlocked){ openParentLock(false); return; }
     if(parentUnlocked && ['parent-dashboard','parent-lock','parentquiz'].indexOf(view) === -1) clearParentAccess();
@@ -6298,6 +6298,97 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnFlowCheck').addEventListener('click', function(){ finishSugyaFlow(false); });
   document.getElementById('btnFlowReveal').addEventListener('click', function(){ finishSugyaFlow(true); });
   document.getElementById('btnFlowContinue').addEventListener('click', function(){ if(flowSolved && currentView === 'sugya-flow') finishSugya(); });
+
+  // ---------- full daf (Vilna-style page: Gemara + Rashi + Tosafot, loaded live from Sefaria) ----------
+  var dfReturnTo = 'home', dfKey = 0, dfHighlightText = '', dfCache = new Map();
+  function dfRef(key){ return 'Bava_Metzia.' + Math.floor(key/2) + (key%2 ? 'b' : 'a'); }
+  function dfClean(html){ return String(html||'').replace(/<br\s*\/?>/gi,' ').replace(/<(?!\/?(?:b|strong)\b)[^>]+>/g,''); }
+  function dfLoad(key){
+    if(dfCache.has(key)) return dfCache.get(key);
+    function get(ref){
+      return fetch('https://www.sefaria.org/api/texts/' + ref + '?context=0&commentary=0&pad=0&lang=he').then(function(r){
+        if(!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      });
+    }
+    var ref = dfRef(key);
+    var p = Promise.all([get(ref), get('Rashi_on_' + ref).catch(function(){ return {he:[]}; }), get('Tosafot_on_' + ref).catch(function(){ return {he:[]}; })]).then(function(res){
+      return {gemara:res[0].he || [], rashi:res[1].he || [], tosafot:res[2].he || []};
+    });
+    p.catch(function(){ dfCache.delete(key); });
+    dfCache.set(key, p);
+    return p;
+  }
+  function dfWords(t){ return stripNikud(String(t||'').replace(/<[^>]+>/g,' ')).replace(/[^\u05d0-\u05ea\s]/g,' ').split(/\s+/).filter(function(w){ return w.length > 1; }); }
+  function dfBestSegment(segments, target){
+    var tw = dfWords(target); if(!tw.length) return -1;
+    var set = {}; tw.forEach(function(w){ set[w] = 1; });
+    var best = -1, bestScore = 0.25;
+    segments.forEach(function(seg, i){
+      var sw = dfWords(Array.isArray(seg) ? seg.join(' ') : seg); if(!sw.length) return;
+      var hit = sw.filter(function(w){ return set[w]; }).length;
+      var score = hit / Math.max(sw.length, 1);
+      if(score > bestScore){ bestScore = score; best = i; }
+    });
+    return best;
+  }
+  function dfFill(box, items, hlIndex){
+    box.replaceChildren();
+    items.forEach(function(item, i){
+      var list = Array.isArray(item) ? item : [item];
+      list.forEach(function(txt){
+        if(!txt) return;
+        var p = document.createElement('p'); p.className = 'daf-full-seg' + (i === hlIndex ? ' is-here' : '');
+        p.innerHTML = dfClean(txt);
+        box.appendChild(p);
+      });
+    });
+  }
+  function dfRender(){
+    var msg = document.getElementById('dafFullMsg'), body = document.getElementById('dafFullBody');
+    document.getElementById('dafFullTitle').textContent = 'הדף המלא · ' + dafCitation(dfKey);
+    document.getElementById('dafFullSefaria').href = 'https://www.sefaria.org/' + dfRef(dfKey) + '?lang=he';
+    document.getElementById('btnDafFullPrev').disabled = dfKey <= 4;
+    msg.hidden = false; msg.className = 'banner good'; msg.textContent = 'טוענים את הדף…'; body.hidden = true;
+    var key = dfKey;
+    dfLoad(key).then(function(d){
+      if(key !== dfKey || currentView !== 'daf-full') return;
+      var hl = dfHighlightText ? dfBestSegment(d.gemara, dfHighlightText) : -1;
+      dfFill(document.getElementById('dafFullGemara'), d.gemara, hl);
+      dfFill(document.getElementById('dafFullRashi'), d.rashi, hl);
+      dfFill(document.getElementById('dafFullTosafot'), d.tosafot, -1);
+      msg.hidden = true; body.hidden = false;
+      var here = document.querySelector('#dafFullGemara .is-here');
+      if(here) setTimeout(function(){ here.scrollIntoView({block:'center'}); }, 50);
+    }).catch(function(){
+      if(key !== dfKey) return;
+      msg.className = 'banner retry'; msg.textContent = 'לא הצלחנו לטעון את הדף (צריך חיבור לאינטרנט). אפשר לנסות שוב, או לפתוח אותו ישירות בספריא בכפתור שלמטה.';
+    });
+  }
+  function openFullDaf(key, highlight, returnTo){
+    if(!key || key < 4) return;
+    dfKey = key; dfHighlightText = highlight || ''; dfReturnTo = returnTo;
+    show('daf-full');
+    dfRender();
+  }
+  function stepFolioKey(sugya, step){
+    var folios = foliosInSource(sugya['source' + step.source] || sugya.source33b || '');
+    return folios[0] || 0;
+  }
+  document.getElementById('btnSugyaDaf').addEventListener('click', function(){
+    if(!currentSugya) return;
+    var step = currentSugya.steps[sugyaIdx];
+    openFullDaf(stepFolioKey(currentSugya, step), step.text, 'sugya');
+  });
+  document.getElementById('btnLessonDaf').addEventListener('click', function(){
+    if(!currentLine) return;
+    var folios = foliosInSource(currentLine.source || '');
+    var key = folios[0] || (activeChapterId === 'hamafkid' ? 67 : 0);
+    openFullDaf(key, currentLine.text, 'lesson');
+  });
+  document.getElementById('btnDafFullBack').addEventListener('click', function(){ show(dfReturnTo); });
+  document.getElementById('btnDafFullPrev').addEventListener('click', function(){ if(dfKey > 4){ dfKey--; dfHighlightText = ''; dfRender(); } });
+  document.getElementById('btnDafFullNext').addEventListener('click', function(){ if(dfKey < 238){ dfKey++; dfHighlightText = ''; dfRender(); } });
 
   // ---------- daf map ----------
   var dafReturnTo = 'home', dafIndex = 0, dafPages = [];

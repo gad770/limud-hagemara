@@ -499,3 +499,10 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .word-help[hidden]{display:none}
 .tb-overlay-box{max-height:88vh; overflow-y:auto; width:min(640px,96vw); max-width:none; text-align:right}
 .tb-overlay-box .tb-move{margin:8px 0}
+.daf-full{display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:10px; direction:rtl; align-items:start}
+.daf-full-col{background:#fffdf7; border:1px solid var(--paper-edge); border-radius:12px; padding:8px 10px; min-width:0}
+.daf-full-col h3{font-size:18px; margin:0 0 6px; color:var(--ink-soft)}
+.daf-full-seg{margin:0 0 8px; font-family:'Frank Ruhl Libre',Georgia,serif; line-height:1.65; font-size:19px; color:var(--ink)}
+.daf-full-rashi .daf-full-seg,.daf-full-tosafot .daf-full-seg{font-size:15px}
+.daf-full-seg.is-here{background:#fdf0c4; border-radius:6px; padding:2px 4px; box-shadow:0 0 0 2px rgba(212,160,23,.5)}
+@media (max-width:760px){.daf-full{grid-template-columns:1fr}.daf-full-gemara{order:1}.daf-full-rashi{order:2}.daf-full-tosafot{order:3}}
