@@ -2313,7 +2313,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     // shown for the whole sugya, not just its first step, as a standing
     // reminder of how it fits into the broader discussion
     var bridge = document.getElementById('sugyaBridge');
-    if(sugyaData.bridge){ bridge.hidden = false; bridge.textContent = '🔗 ' + sugyaData.bridge; }
+    if(sugyaData.prevLink || sugyaData.bridge){ bridge.hidden = false; bridge.textContent = '🔗 ' + (sugyaData.prevLink || sugyaData.bridge); }
     else bridge.hidden = true;
     tbOnStartSugya();
     tbWhereOpen = sugyaIdx === 0;
@@ -2649,17 +2649,41 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       return pre + A + ' – ' + B;
     }catch(e){ return ''; }
   }
+  // mishna being explained + link to the previous sugya (data: sugya.mishnaCtx {halacha, quote, note}, sugya.prevLink)
+  function tbContextBlock(s, withLink){
+    var wrap = document.createElement('div');
+    var mc = s && s.mishnaCtx;
+    if(mc && mc.quote){
+      var card = document.createElement('div'); card.className = 'tb-ctx';
+      var h = document.createElement('b'); h.textContent = '📜 המשנה שהסוגיה מבארת' + (mc.halacha ? ' (משנה ' + mc.halacha + ')' : '');
+      card.appendChild(h);
+      var q = document.createElement('div'); q.className = 'tb-ctx-quote'; q.textContent = displayText('״' + mc.quote + '״');
+      card.appendChild(q);
+      if(mc.note){ var n = document.createElement('p'); n.textContent = mc.note; card.appendChild(n); }
+      wrap.appendChild(card);
+    }
+    var link = s && (s.prevLink || (withLink ? s.bridge : ''));
+    if(link){
+      var lk = document.createElement('div'); lk.className = 'tb-ctx tb-ctx-link';
+      var lh = document.createElement('b'); lh.textContent = '🔗 הקשר לסוגיה הקודמת';
+      lk.appendChild(lh);
+      var lp = document.createElement('p'); lp.textContent = link; lk.appendChild(lp);
+      wrap.appendChild(lk);
+    }
+    return wrap;
+  }
   function tbRenderFlowMap(container, s){
     container.innerHTML = '';
     var wrap = document.createElement('div'); wrap.className = 'tb-map';
     var h = document.createElement('h3'); h.className = 'tb-map-title';
-    h.textContent = '🗺️ מפת הסוגיה: ' + tbSugyaTitle(s.id);
+    h.textContent = '🗺️ מפת הסוגיה — ' + tbSugyaTitle(s.id);
     wrap.appendChild(h);
     var daf = tbSugyaDaf(s);
     if(daf){ var dl = document.createElement('div'); dl.className = 'tb-map-daf'; dl.textContent = daf; wrap.appendChild(dl); }
     var aud = document.createElement('div');
     setAuditNote(aud, s);
     wrap.appendChild(aud);
+    wrap.appendChild(tbContextBlock(s, true));
     var how = document.createElement('p'); how.className = 'tb-howto';
     how.textContent = 'כל עיגול הוא שלב אחד בדיון, לפי הסדר מלמעלה למטה. האייקון והצבע מראים מה הגמרא עושה בשלב הזה, והשורה שמתחת מסבירה במילים פשוטות מה נאמר.';
     wrap.appendChild(how);
@@ -3162,13 +3186,16 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var box = document.getElementById('sugyaWhereBox'), btn = document.getElementById('btnSugyaWhere');
     btn.setAttribute('aria-expanded', tbWhereOpen ? 'true' : 'false');
     box.hidden = !tbWhereOpen;
+    var bn = document.getElementById('sugyaBridge');
+    if(currentSugya && (currentSugya.prevLink || currentSugya.bridge)) bn.hidden = tbWhereOpen && !!currentSugya.prevLink; // the map shows the same link
     if(!tbWhereOpen || !currentSugya){ return; }
     var m = tbWhereNodes(currentSugya), cur = m.map[sugyaIdx];
     box.innerHTML = '';
     var wrap = tbOgEl('div', 'tb-map');
-    wrap.appendChild(tbOgEl('h3', 'tb-map-title', '🗺️ מפת הסוגיה: ' + tbSugyaTitle(currentSugya.id)));
+    wrap.appendChild(tbOgEl('h3', 'tb-map-title', '🗺️ מפת הסוגיה — ' + tbSugyaTitle(currentSugya.id)));
     var daf = tbSugyaDaf(currentSugya);
     if(daf) wrap.appendChild(tbOgEl('div', 'tb-map-daf', daf));
+    wrap.appendChild(tbContextBlock(currentSugya, false));
     wrap.appendChild(tbOgEl('p', 'tb-howto', 'אתם בשלב ' + (cur + 1) + ' מתוך ' + m.nodes.length + '. שלבים שכבר עברתם נחשפים במפה; את הבאים תגלו תוך כדי לימוד.'));
     var flow = tbOgEl('div', 'tb-flow');
     m.nodes.forEach(function(n, k){

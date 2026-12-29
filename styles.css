@@ -488,3 +488,8 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .tb-node.is-here .tb-dot{box-shadow:0 0 0 4px rgba(212,160,23,.35)}
 .tb-node.is-here .tb-node-body b{color:var(--ink)}
 #sugyaWhereBox{margin:6px 0 10px}
+.tb-ctx{margin:10px 0; padding:10px 14px; border:1px solid var(--paper-edge); border-radius:12px; background:#fffdf7}
+.tb-ctx b{display:block; font-size:19px}
+.tb-ctx p{margin:6px 0 0; line-height:1.6}
+.tb-ctx-quote{margin-top:6px; font-family:'Frank Ruhl Libre',Georgia,serif; font-size:23px; line-height:1.7; color:var(--ink)}
+.tb-ctx-link{background:#fff7ea}
