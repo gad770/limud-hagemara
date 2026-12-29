@@ -2589,7 +2589,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('sugyaChoices').hidden = !on;
   }
   function tbOnStartSugya(){
-    tbRoleState = [];
+    tbRoleState = []; tbRoleTry = [];
     var seen = false;
     try{ seen = !!localStorage.getItem(tbSeenKey()); }catch(e){}
     document.getElementById('sugyaToolboxOffer').hidden = seen;
@@ -2608,6 +2608,35 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       block.hidden = true;
     }
   }
+  // quick toolbox popup inside the sugya (does not leave the screen): the seven moves with their signal words
+  function openToolboxOverlay(opts){
+    opts = opts || {};
+    var overlay = document.createElement('div'); overlay.className = 'admin-skip-overlay tb-overlay';
+    var box = document.createElement('div'); box.className = 'admin-skip-box tb-overlay-box';
+    var h = document.createElement('h3'); h.textContent = opts.title || '🧰 ארגז הכלים';
+    box.appendChild(h);
+    if(opts.text){ var p = document.createElement('p'); p.textContent = opts.text; box.appendChild(p); }
+    TB_ORDER.forEach(function(key){
+      var R = TB_ROLES[key];
+      var card = document.createElement('div'); card.className = 'tb-move';
+      card.style.setProperty('--tb-c', R.color);
+      var hh = document.createElement('h4'); hh.textContent = R.icon + ' ' + R.name;
+      var pp = document.createElement('p'); pp.textContent = R.explain;
+      var chips = document.createElement('div'); chips.className = 'tb-chips';
+      R.signals.forEach(function(sig){ var c = document.createElement('span'); c.className = 'tb-chip'; c.textContent = sig; chips.appendChild(c); });
+      card.appendChild(hh); card.appendChild(pp); card.appendChild(chips);
+      box.appendChild(card);
+    });
+    var row = document.createElement('div'); row.className = 'btn-row';
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn-primary'; ok.textContent = opts.button || 'סגירה';
+    row.appendChild(ok); box.appendChild(row);
+    overlay.appendChild(box); document.body.appendChild(overlay);
+    function close(){ if(overlay.parentNode) overlay.parentNode.removeChild(overlay); if(opts.onClose) opts.onClose(); }
+    ok.addEventListener('click', close);
+    overlay.addEventListener('click', function(e){ if(e.target === overlay) close(); });
+    ok.focus();
+  }
+  var tbRoleTry = [];
   function tbStartRoleQuestion(step){
     var opts = tbOptions(step.role, step.role2);
     var box = document.getElementById('sugyaRoleChoices');
@@ -2617,6 +2646,10 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       b.className = 'choice'; b.textContent = tbRoleLabel(r);
       b.addEventListener('click', function(){ tbAnswerRole(step, opts, i); });
       box.appendChild(b);
+    });
+    (tbRoleTry[sugyaIdx] || []).forEach(function(r){
+      var idx = opts.indexOf(r);
+      if(idx >= 0){ box.children[idx].disabled = true; box.children[idx].classList.add('wrong'); }
     });
     document.getElementById('sugyaRoleBanner').hidden = true;
     document.getElementById('sugyaRoleBlock').hidden = false;
@@ -2647,12 +2680,24 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function tbAnswerRole(step, opts, i){
     if(tbRoleState[sugyaIdx]) return;
     var chosen = opts[i];
-    tbRoleState[sugyaIdx] = {opts:opts, chosen:chosen, correct: chosen === step.role};
-    tbRsrsRegister(currentSugya.id, sugyaIdx, chosen === step.role);
+    var tried = tbRoleTry[sugyaIdx];
+    if(chosen !== step.role && !tried){
+      // first miss: pop up the toolbox so the learner works it out alone, then try again
+      tbRoleTry[sugyaIdx] = [chosen];
+      var btn = document.getElementById('sugyaRoleChoices').children[i];
+      if(btn){ btn.disabled = true; btn.classList.add('wrong'); }
+      openToolboxOverlay({title:'🧰 לא בדיוק — עיינו בארגז הכלים', text:'כל מהלך בגמרא מזוהה לפי מילות סימן. קראו שוב את הקטע, חפשו את מילות הסימן, ונסו לבחור שוב.', button:'אני מוכן, ננסה שוב'});
+      return;
+    }
+    tbRoleState[sugyaIdx] = {opts:opts, chosen:chosen, correct: chosen === step.role, retried: !!tried};
+    tbRsrsRegister(currentSugya.id, sugyaIdx, chosen === step.role && !tried);
     tbRenderRoleReview(step, tbRoleState[sugyaIdx]);
     tbFillMarked(document.getElementById('sugyaText'), displayText(step.text), step.roleCue);
     tbShowContentQ(true);
   }
+  document.getElementById('btnRoleToolbox').addEventListener('click', function(){
+    openToolboxOverlay({title:'🧰 ארגז הכלים', text:'שבעה מהלכים שחוזרים בכל סוגיה, ומילות הסימן שלהם. חפשו אותן בטקסט.'});
+  });
   document.getElementById('btnSugyaTranslateContinue').addEventListener('click', function(){
     if(document.getElementById('sugyaQABlock').hidden) return;
     var step = currentSugya && currentSugya.steps[sugyaIdx];

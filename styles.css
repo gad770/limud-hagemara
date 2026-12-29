@@ -497,3 +497,5 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .word-help-q{margin:0 0 6px; font-weight:700; font-size:21px}
 .word-help-list{max-height:none; overflow:visible}
 .word-help[hidden]{display:none}
+.tb-overlay-box{max-height:88vh; overflow-y:auto; width:min(640px,96vw); max-width:none; text-align:right}
+.tb-overlay-box .tb-move{margin:8px 0}
