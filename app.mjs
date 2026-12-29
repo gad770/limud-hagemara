@@ -1908,6 +1908,34 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
 
   // ---------- lesson (mishna translation) ----------
   var currentLine = null, lessonAttempts = 0;
+  // guiding question before the learner works on a text: "do you recognize all the Aramaic words?" - if not, the words are translated for them
+  function mountWordHelp(box, text, isMishna){
+    box.innerHTML = '';
+    if(!text){ box.hidden = true; return; }
+    box.hidden = false;
+    var q = document.createElement('p'); q.className = 'word-help-q'; q.textContent = isMishna ? '🤔 האם אתם מזהים את כל המילים במשנה הזאת?' : '🤔 האם אתם מזהים את כל המילים בארמית בקטע הזה?';
+    var row = document.createElement('div'); row.className = 'btn-row';
+    var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn btn-ghost btn-small'; yes.textContent = '✅ כן, אני מזהה';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'btn btn-ghost btn-small'; no.textContent = '❓ לא, תסבירו לי את המילים';
+    var out = document.createElement('div'); out.className = 'word-help-out';
+    yes.addEventListener('click', function(){ out.innerHTML = ''; var m = document.createElement('p'); m.className = 'banner great'; m.textContent = 'מצוין! אם תיתקעו באמצע, אפשר לחזור ולבקש את המילים.'; out.appendChild(m); });
+    no.addEventListener('click', function(){
+      out.innerHTML = '';
+      var words = wordsInStepText({text:text});
+      if(!words.length){ var m = document.createElement('p'); m.className = 'banner good'; m.textContent = 'לא מצאנו כאן מילים קשות במיוחד. נסו לקרוא לאט, מילה אחר מילה, ולהיעזר בהשמעה 🔊.'; out.appendChild(m); return; }
+      var t = document.createElement('p'); t.className = 'lede'; t.innerHTML = '<b>📖 המילים בקטע ומשמעותן:</b>'; out.appendChild(t);
+      var list = document.createElement('div'); list.className = 'dict-list word-help-list';
+      words.forEach(function(w){
+        var r = document.createElement('div'); r.className = 'dict-item';
+        var b = document.createElement('b'); b.textContent = displayText(w.term);
+        var sp = document.createElement('span'); sp.textContent = w.meaning;
+        r.appendChild(b); r.appendChild(sp); list.appendChild(r);
+      });
+      out.appendChild(list);
+    });
+    row.appendChild(yes); row.appendChild(no);
+    box.appendChild(q); box.appendChild(row); box.appendChild(out);
+  }
   function startLesson(line){
     stopSpeaking();
     currentLine = line; lessonAttempts = 0;
@@ -1916,6 +1944,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('lessonText').textContent = displayText(line.text);
     document.getElementById('lessonSource').textContent = line.source || (activeChapter().range + ' — ' + chapterFull(activeChapter()));
     document.getElementById('lessonInput').value = '';
+    mountWordHelp(document.getElementById('lessonWordHelp'), line.text, true);
     document.getElementById('lessonBanner').hidden = true;
     document.getElementById('lessonChecklist').hidden = true;
     document.getElementById('modelAnswer').hidden = true;
@@ -2383,6 +2412,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
     tbOnRenderStep();
     tbRenderWhere();
+    if(state) document.getElementById('sugyaWordHelp').hidden = true; else mountWordHelp(document.getElementById('sugyaWordHelp'), step.text);
   }
   document.getElementById('btnSugyaTranslateContinue').addEventListener('click', function(){
     var typed = document.getElementById('sugyaTranslateInput').value.trim();
@@ -2396,6 +2426,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   });
   function reviewSugyaState(step, state, box){
     tbShowContentQ(true);
+    document.getElementById('sugyaWordHelp').hidden = true;
     Array.prototype.forEach.call(box.children, function(btn, idx){
       btn.disabled = true;
       if(state.choicesUsed[idx] && state.choicesUsed[idx].isCorrect) btn.classList.add('correct');

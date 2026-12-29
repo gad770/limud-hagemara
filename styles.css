@@ -493,3 +493,7 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .tb-ctx p{margin:6px 0 0; line-height:1.6}
 .tb-ctx-quote{margin-top:6px; font-family:'Frank Ruhl Libre',Georgia,serif; font-size:23px; line-height:1.7; color:var(--ink)}
 .tb-ctx-link{background:#fff7ea}
+.word-help{margin:10px 0; padding:10px 14px; border:1px dashed var(--paper-edge); border-radius:12px; background:#fffdf7}
+.word-help-q{margin:0 0 6px; font-weight:700; font-size:21px}
+.word-help-list{max-height:none; overflow:visible}
+.word-help[hidden]{display:none}
