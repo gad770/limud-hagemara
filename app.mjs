@@ -1697,6 +1697,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
 
   function openUnit(id,saved){
     rememberLastUnit(id);
+    if(!saved){ var bm = readStudyBookmark(); if(bm && bm.id === id && bm.chapter === activeChapterId) saved = bm; } // coming back from the map: resume exactly where the learner stopped
     if(saved?.id !== id) saved = null;
     if(SUGYA_BY_ID[id] || Object.hasOwn(chapterData.get(activeChapterId).beitDin,id)){
       var from = currentView, chapter = activeChapterId;
