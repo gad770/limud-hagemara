@@ -1480,7 +1480,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(studyMenu.open) studyMenu.close();
     speechFeedback('',false);
     if(currentView==='summary' && view!=='summary'){ document.getElementById('summaryModern').hidden = true; document.getElementById('summaryChassidic').hidden = true; document.getElementById('btnToggleChassidicRow').hidden = true; }
-    if(view==='summary'){ saveLastRecap(); renderHomeRecap(); renderSummaryCompetency(); }
+    if(view==='summary'){ saveLastRecap(); renderHomeRecap(); renderSummaryCompetency(); renderSummaryNext(); }
     views.forEach(function(v){
       document.getElementById('view-'+v).hidden = (v!==view);
     });
@@ -6892,6 +6892,28 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       text: 'הזינו את קוד המנהל כדי לפתוח את כל הסוגיות בדפדפן הזה, לכל המשתמשים בו. הכתובת עם admin? תכבה את המצב שוב.'
     });
   }
+  // "continue" on the summary screen: straight to the next unit of the path (word station / beit din / next sugya) without going back to the map
+  var summaryNextId = null;
+  function renderSummaryNext(){
+    var row = document.getElementById('summaryNextRow'), btn = document.getElementById('btnSummaryNext');
+    row.hidden = true; summaryNextId = null;
+    document.getElementById('btnSummaryMap').className = 'btn btn-primary';
+    try{
+      var cur = readLastUnits()[activeChapterId];
+      var units = activeUnits();
+      var idx = units.findIndex(function(u){ return u.id === cur; });
+      if(idx < 0 || idx + 1 >= units.length) return;
+      var next = units[idx + 1];
+      if(next.locked || !isUnlocked(idx + 1)) return;
+      summaryNextId = next.id;
+      btn.textContent = '▶ המשך: ' + next.title;
+      row.hidden = false;
+      document.getElementById('btnSummaryMap').className = 'btn btn-ghost';
+    }catch(e){}
+  }
+  document.getElementById('btnSummaryNext').addEventListener('click', function(){
+    if(summaryNextId) openUnit(summaryNextId);
+  });
   document.getElementById('btnSummaryMap').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnToggleChassidic').addEventListener('click', function(){
     var el = document.getElementById('summaryChassidic');
