@@ -1084,13 +1084,24 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   var ADMIN_DEVICE_KEY = 'gemaraAdminDeviceV1';
   // two switches: (1) device-wide manager mode ("?admin"), (2) per-profile "open everything" with the admin code, from the map screen
   function adminDeviceOn(){ try{ return localStorage.getItem(ADMIN_DEVICE_KEY) === '1'; }catch(e){ return false; } }
-  function adminProfileOn(){ try{ return localStorage.getItem(pKey('gemaraAdminOpenV1')) === '1'; }catch(e){ return false; } }
+  // profile named "מנהל": the open-all state lives only for the current session (the code is asked again next time)
+  function isManagerProfile(){ var p = activeProfile(); return !!p && normalizeProfileName(p.name) === 'מנהל'; }
+  function adminProfileOn(){
+    try{
+      if(isManagerProfile()) return sessionStorage.getItem(pKey('gemaraAdminOpenV1')) === '1';
+      return localStorage.getItem(pKey('gemaraAdminOpenV1')) === '1';
+    }catch(e){ return false; }
+  }
   function adminOpenAll(){ return adminDeviceOn() || adminProfileOn(); }
   function setAdminDevice(on){
     try{ if(on) localStorage.setItem(ADMIN_DEVICE_KEY, '1'); else localStorage.removeItem(ADMIN_DEVICE_KEY); }catch(e){}
   }
   function setAdminProfile(on){
-    try{ if(on) localStorage.setItem(pKey('gemaraAdminOpenV1'), '1'); else localStorage.removeItem(pKey('gemaraAdminOpenV1')); }catch(e){}
+    try{
+      var store = isManagerProfile() ? sessionStorage : localStorage;
+      if(isManagerProfile()) localStorage.removeItem(pKey('gemaraAdminOpenV1'));
+      if(on) store.setItem(pKey('gemaraAdminOpenV1'), '1'); else store.removeItem(pKey('gemaraAdminOpenV1'));
+    }catch(e){}
   }
   function isUnlocked(idx){
     if(adminOpenAll()) return true;
@@ -1456,7 +1467,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   ['btnTip','btnDict','btnAramDict','btnBadges'].forEach(function(id){
     document.getElementById(id).addEventListener('click',function(){ studyMenu.close(); });
   });
-  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview'];
+  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview','sugya-tools'];
   function show(view){
     if((view === 'parent-dashboard' || view === 'parentquiz') && !parentUnlocked){ openParentLock(false); return; }
     if(parentUnlocked && ['parent-dashboard','parent-lock','parentquiz'].indexOf(view) === -1) clearParentAccess();
@@ -2114,7 +2125,9 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function proceedToQuickCheckThenReflect(){
     var sugyaForCheck = currentSugya;
     startQuickCheck(sugyaForCheck, function(){
-      startReflect(sugyaForCheck.id, function(){ startSugyaFlow(sugyaForCheck); });
+      startSugyaTools(sugyaForCheck, function(){
+        startReflect(sugyaForCheck.id, function(){ startSugyaFlow(sugyaForCheck); });
+      });
     });
   }
   document.getElementById('btnWordRecapContinue').addEventListener('click', function(){ proceedToQuickCheckThenReflect(); });
@@ -2303,6 +2316,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(sugyaData.bridge){ bridge.hidden = false; bridge.textContent = '🔗 ' + sugyaData.bridge; }
     else bridge.hidden = true;
     tbOnStartSugya();
+    tbWhereOpen = sugyaIdx === 0;
     renderSugyaStep();
     if(typeof saved?.draft === 'string' && !sugyaAnswered){
       document.getElementById('sugyaTranslateInput').value = saved.draft;
@@ -2368,6 +2382,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       document.getElementById('sugyaQABlock').hidden = true;
     }
     tbOnRenderStep();
+    tbRenderWhere();
   }
   document.getElementById('btnSugyaTranslateContinue').addEventListener('click', function(){
     var typed = document.getElementById('sugyaTranslateInput').value.trim();
@@ -2444,6 +2459,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   });
   document.getElementById('btnSugyaNext').addEventListener('click', function(){
     sugyaIdx++;
+    tbWhereOpen = false;
     if(sugyaIdx >= currentSugya.steps.length){
       saveSugyaBookmark('rashi');
       startRashiCorner(currentSugya, function(){ afterSugyaContent(); });
@@ -3129,6 +3145,76 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       wrap.appendChild(row);
     }
     render();
+  }
+
+  // ---- "where am I" map inside the sugya stages: finished steps are revealed, the current one is marked, the rest stay hidden ----
+  var tbWhereOpen = false;
+  function tbWhereNodes(s){
+    var nodes = [], map = [], prevKey = null;
+    s.steps.forEach(function(st, i){
+      var key = st.text + '|' + (st.role || '') + '|' + (st.role2 || '');
+      if(key !== prevKey){ nodes.push({step:st, first:i}); prevKey = key; }
+      map[i] = nodes.length - 1;
+    });
+    return {nodes:nodes, map:map};
+  }
+  function tbRenderWhere(){
+    var box = document.getElementById('sugyaWhereBox'), btn = document.getElementById('btnSugyaWhere');
+    btn.setAttribute('aria-expanded', tbWhereOpen ? 'true' : 'false');
+    box.hidden = !tbWhereOpen;
+    if(!tbWhereOpen || !currentSugya){ return; }
+    var m = tbWhereNodes(currentSugya), cur = m.map[sugyaIdx];
+    box.innerHTML = '';
+    var wrap = tbOgEl('div', 'tb-map');
+    wrap.appendChild(tbOgEl('h3', 'tb-map-title', '🗺️ מפת הסוגיה: ' + tbSugyaTitle(currentSugya.id)));
+    var daf = tbSugyaDaf(currentSugya);
+    if(daf) wrap.appendChild(tbOgEl('div', 'tb-map-daf', daf));
+    wrap.appendChild(tbOgEl('p', 'tb-howto', 'אתם בשלב ' + (cur + 1) + ' מתוך ' + m.nodes.length + '. שלבים שכבר עברתם נחשפים במפה; את הבאים תגלו תוך כדי לימוד.'));
+    var flow = tbOgEl('div', 'tb-flow');
+    m.nodes.forEach(function(n, k){
+      var st = n.step, R = st.role && TB_ROLES[st.role];
+      var node = tbOgEl('div', 'tb-node' + (k === cur ? ' is-here' : (k > cur ? ' is-future' : '')));
+      if(R) node.style.setProperty('--tb-c', R.color);
+      node.appendChild(tbOgEl('div', 'tb-dot', k > cur || !R ? '❔' : R.icon));
+      var body = tbOgEl('div', 'tb-node-body');
+      if(k === cur) body.appendChild(tbOgEl('b', '', '▶ אתם כאן'));
+      else if(k > cur) body.appendChild(tbOgEl('b', '', 'שלב ' + (k + 1) + ' — עוד לא נחשף'));
+      else{
+        body.appendChild(tbOgEl('b', '', '✓ ' + (R ? R.name : 'שלב ' + (k + 1))));
+        body.appendChild(tbOgEl('span', '', st.roleLabel || tbFirstWords(st.text, 7)));
+      }
+      node.appendChild(body);
+      flow.appendChild(node);
+    });
+    wrap.appendChild(flow);
+    box.appendChild(wrap);
+  }
+  document.getElementById('btnSugyaWhere').addEventListener('click', function(){ tbWhereOpen = !tbWhereOpen; tbRenderWhere(); });
+
+  // ---- toolbox challenge stage: short role questions on THIS sugya, after its content (practice only, no stars/coins) ----
+  function tbSugyaChallengeQuestions(s){
+    var seen = {}, cands = [];
+    shuffleArr(s.steps.slice()).forEach(function(st){
+      if(!st.role || !st.roleCue || seen[st.role]) return;
+      seen[st.role] = 1; cands.push(st);
+    });
+    return cands.slice(0, 3).map(function(st){
+      return {prompt:'איזה מהלך מסמנות המילים האלה?', quote:'״' + st.roleCue + '״', source:tbSugyaTitle(s.id),
+        choices:[tbRoleLabel(st.role)].concat(shuffleArr(TB_ORDER.filter(function(r){ return r !== st.role; })).slice(0, 3).map(tbRoleLabel)),
+        why:(st.roleWhy || '')};
+    });
+  }
+  function startSugyaTools(s, done){
+    var qs = tbSugyaChallengeQuestions(s);
+    if(qs.length < 2){ done(); return; }
+    var box = document.getElementById('sugyaToolsBox');
+    show('sugya-tools');
+    tbQuizRun(box, {
+      title:'🧰 אתגר ארגז הכלים', sub:tbSugyaTitle(s.id), questions:qs,
+      onClose:function(){ box.innerHTML = ''; done(); },
+      rebuild:function(){ return tbSugyaChallengeQuestions(s); },
+      onFinish:function(){ return 0; }
+    });
   }
 
   // ---- 1) "find the dispute" (sugya.dispute) ----
@@ -3882,8 +3968,9 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var input = overlay.querySelector('#adminSkipInput');
     var err = overlay.querySelector('#adminSkipErr');
     function close(){ if(overlay.parentNode) overlay.parentNode.removeChild(overlay); }
-    overlay.querySelector('#adminSkipCancel').addEventListener('click', close);
-    overlay.addEventListener('click', function(e){ if(e.target === overlay) close(); });
+    function cancel(){ close(); if(opts.onCancel) opts.onCancel(); }
+    overlay.querySelector('#adminSkipCancel').addEventListener('click', cancel);
+    overlay.addEventListener('click', function(e){ if(e.target === overlay) cancel(); });
     function submit(){
       if(input.value === ADMIN_SKIP_CODE){
         close();
@@ -6674,10 +6761,11 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(!prof || normalizeProfileName(prof.name) !== 'מנהל' || adminOpenAll()) return;
     try{ if(sessionStorage.getItem('gemaraManagerCodeOk')){ sessionStorage.removeItem('gemaraManagerCodeOk'); setAdminProfile(true); refreshAdminOpenButton(); renderMap(); return; } }catch(e){}
     var flag = 'gemaraManagerAsked:' + prof.id;
-    try{ if(sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); }catch(e){}
+    try{ if(sessionStorage.getItem(flag)) return; }catch(e){}
     requestAdminSkip(function(){
       setAdminProfile(true); refreshAdminOpenButton(); renderMap();
     }, {
+      onCancel: function(){ try{ sessionStorage.setItem(flag, '1'); }catch(e){} },
       title: 'פרופיל מנהל',
       text: 'הזינו את קוד המנהל כדי לפתוח את כל הסוגיות בפרופיל הזה. אפשר ללחוץ ביטול ולהמשיך כרגיל.'
     });

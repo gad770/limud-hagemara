@@ -265,6 +265,8 @@
       <div class="btn-row"><button class="btn btn-primary" id="btnToolboxOfferOpen">פתחו את ארגז הכלים</button><button class="btn btn-ghost" id="btnToolboxOfferLater">אחר כך</button></div>
     </div>
     <div class="progress-dots" id="sugyaDots"></div>
+    <div class="btn-row"><button class="btn btn-ghost btn-small" id="btnSugyaWhere" type="button" aria-expanded="false">🗺️ איפה אני בסוגיה?</button></div>
+    <div id="sugyaWhereBox" hidden></div>
     <div class="gemara-card">
       <div class="gemara-text" id="sugyaText">—</div>
       <div class="gemara-source" id="sugyaSource">בבא מציעא, דף לג ע״ב</div>
@@ -303,6 +305,13 @@
       <button class="btn btn-ghost" id="btnSugyaExit">חזרה למסלול</button>
       <button class="btn btn-ghost admin-skip-btn" id="btnSugyaSkipAll">⏭️ דלג על כל הסוגיה (מנהל)</button>
     </div>
+  </section>
+
+  <!-- TOOLBOX CHALLENGE (stage inside every sugya) -->
+  <section class="page" id="view-sugya-tools" hidden>
+    <div class="eyebrow">אתגר ארגז הכלים</div>
+    <p class="lede">עכשיו תורו של ארגז הכלים: כמה שאלות קצרות על המהלכים שפגשתם בסוגיה הזאת.</p>
+    <div id="sugyaToolsBox"></div>
   </section>
 
   <!-- BEIT DIN (apply halacha to new cases) -->

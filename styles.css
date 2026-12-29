@@ -483,3 +483,8 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .rashi-script{font-family:'Noto Rashi Hebrew','Frank Ruhl Libre',serif; line-height:1.7}
 .mishna-rashi-explain{margin:6px 0 0}
 .mishna-rashi-src{margin-top:4px; font-size:.7em; color:var(--ink-soft)}
+
+.tb-node.is-future{opacity:.55}
+.tb-node.is-here .tb-dot{box-shadow:0 0 0 4px rgba(212,160,23,.35)}
+.tb-node.is-here .tb-node-body b{color:var(--ink)}
+#sugyaWhereBox{margin:6px 0 10px}
