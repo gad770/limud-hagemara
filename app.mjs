@@ -1485,6 +1485,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       document.getElementById('view-'+v).hidden = (v!==view);
     });
     currentView = view;
+    refreshAdminNav();
     contentNotice('');
     if(view === 'map'){ chapterPickerOpen = false; renderMap(); loadMapChapter(); }
     window.scrollTo(0,0);
@@ -2489,7 +2490,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnSugyaPrev').addEventListener('click', function(){
     if(sugyaIdx > 0){ sugyaIdx--; renderSugyaStep(); saveSugyaBookmark('sugya'); }
   });
-  document.getElementById('btnSugyaNext').addEventListener('click', function(){
+  function goNextSugyaStep(){
     sugyaIdx++;
     tbWhereOpen = false;
     if(sugyaIdx >= currentSugya.steps.length){
@@ -2499,7 +2500,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
     renderSugyaStep();
     saveSugyaBookmark('sugya');
-  });
+  }
+  document.getElementById('btnSugyaNext').addEventListener('click', goNextSugyaStep);
   document.getElementById('btnSugyaExit').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnSugyaSkipAll').addEventListener('click', function(){
     requestSugyaSkip(
@@ -4056,6 +4058,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   var ADMIN_SKIP_CODE = '7707';
   function requestAdminSkip(onApproved, opts){
     opts = opts || {};
+    if(adminOpenAll() && !opts.force){ onApproved(); return; } // admin mode already approved with the code: no repeated prompts
     var overlay = document.createElement('div');
     overlay.className = 'admin-skip-overlay';
     overlay.innerHTML =
@@ -4093,6 +4096,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
 
   // sugya skip: nudge the student to keep trying first, admin code required either way
   function requestSugyaSkip(nudgeMessage, onApproved){
+    if(adminOpenAll()){ onApproved(); return; }
     var overlay = document.createElement('div');
     overlay.className = 'admin-skip-overlay';
     overlay.innerHTML =
@@ -4176,6 +4180,33 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     });
   });
 
+  // ---------- admin navigation bar: once admin mode is on, free movement between steps and units (no code prompts) ----------
+  var ADMIN_NAV_VIEWS = ['lesson','sugya','station','match','memory','memoryreview','memoryquiz','rashi-primer','rashi','wordrecap','quickcheck','reflect','sugya-tools','sugya-flow','court','prerefresh'];
+  function refreshAdminNav(){
+    var bar = document.getElementById('adminNav');
+    var on = adminOpenAll() && ADMIN_NAV_VIEWS.indexOf(currentView) !== -1;
+    bar.hidden = !on;
+    document.body.classList.toggle('has-admin-nav', on);
+    ['adminPrevStep','adminNextStep'].forEach(function(id){ document.getElementById(id).hidden = currentView !== 'sugya'; });
+  }
+  function adminGoUnit(delta){
+    var units = activeUnits();
+    var cur = readLastUnits()[activeChapterId];
+    var idx = units.findIndex(function(u){ return u.id === cur; });
+    if(idx < 0) idx = 0;
+    var j = idx + delta;
+    while(j >= 0 && j < units.length && units[j].locked) j += delta;
+    if(j < 0 || j >= units.length){ show('map'); return; }
+    var target = units[j].id;
+    clearStudyBookmark();
+    openUnit(target);
+  }
+  document.getElementById('adminNextUnit').addEventListener('click', function(){ adminGoUnit(1); });
+  document.getElementById('adminPrevUnit').addEventListener('click', function(){ adminGoUnit(-1); });
+  document.getElementById('adminNextStep').addEventListener('click', function(){ if(currentView === 'sugya' && currentSugya) goNextSugyaStep(); });
+  document.getElementById('adminPrevStep').addEventListener('click', function(){
+    if(currentView === 'sugya' && currentSugya && sugyaIdx > 0){ sugyaIdx--; tbWhereOpen = false; renderSugyaStep(); saveSugyaBookmark('sugya'); }
+  });
   // ---------- Rashi alef-bet primer ----------
   var rashiPrimerReturnTo = 'map';
   function renderRashiAlefGrid(){
@@ -6929,6 +6960,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnOpenMap').addEventListener('click', function(){ show('map'); });
   document.getElementById('btnMapHome').addEventListener('click', function(){ show('home'); });
   function refreshAdminOpenButton(){
+    try{ refreshAdminNav(); }catch(e){}
     var n = document.getElementById('adminOpenNote'), b = document.getElementById('btnAdminOpenAll');
     var dev = adminDeviceOn(), prof = adminProfileOn();
     if(n) n.hidden = !(dev || prof);
@@ -6976,6 +7008,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     requestAdminSkip(function(){
       setAdminDevice(!turnOff); refreshAdminOpenButton(); renderMap();
     }, turnOff ? {
+      force: true,
       title: 'כיבוי מצב מנהל',
       text: 'מצב מנהל פעיל בדפדפן הזה (כל הסוגיות פתוחות). הזינו את קוד המנהל כדי לכבות אותו.'
     } : {

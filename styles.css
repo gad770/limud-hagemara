@@ -506,3 +506,8 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .daf-full-rashi .daf-full-seg,.daf-full-tosafot .daf-full-seg{font-size:15px}
 .daf-full-seg.is-here{background:#fdf0c4; border-radius:6px; padding:2px 4px; box-shadow:0 0 0 2px rgba(212,160,23,.5)}
 @media (max-width:760px){.daf-full{grid-template-columns:1fr}.daf-full-gemara{order:1}.daf-full-rashi{order:2}.daf-full-tosafot{order:3}}
+.admin-nav{position:fixed; left:0; right:0; bottom:0; z-index:400; display:flex; gap:6px; flex-wrap:wrap; justify-content:center; align-items:center; padding:6px 8px; background:rgba(34,28,18,.92); direction:rtl}
+.admin-nav[hidden]{display:none}
+.admin-nav b{color:#f3e2b0; font-size:16px}
+.admin-nav .btn{background:#fffdf7}
+body.has-admin-nav{padding-bottom:60px}

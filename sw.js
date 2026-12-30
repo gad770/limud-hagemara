@@ -1,5 +1,5 @@
-const cacheName = 'limud-hagemara-v27';
-const previousCurriculumCache = 'limud-hagemara-v26';
+const cacheName = 'limud-hagemara-v28';
+const previousCurriculumCache = 'limud-hagemara-v27';
 const invalidatedContent = new Set(['aramaic', 'eilu_metzios', 'eizehu_neshech', 'habayit', 'hamafkid', 'hamekabel', 'hashoel', 'hasocher_hapoalim', 'hazahav', 'shnayim_ochazin', 'sochrim_poalim']
   .map(id => `content/${id}.json`));
 const scope = new URL(self.registration.scope);
