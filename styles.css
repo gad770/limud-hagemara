@@ -511,3 +511,31 @@ button.tb-og-drop{cursor:pointer; color:var(--ink); background:#fffdf7; border:2
 .admin-nav b{color:#f3e2b0; font-size:16px}
 .admin-nav .btn{background:#fffdf7}
 body.has-admin-nav{padding-bottom:60px}
+
+/* ---- sugya intro / insight / build (animated understanding flow) ---- */
+.reveal{opacity:0; transform:translateY(16px); transition:opacity .7s ease, transform .7s ease}
+.reveal.show{opacity:1; transform:none}
+.intro-stage{display:flex; flex-direction:column; align-items:center; gap:14px; margin:12px 0}
+.intro-candle{font-size:48px; animation:introFlicker 2.2s ease-in-out infinite}
+@keyframes introFlicker{0%,100%{transform:translateY(0) scale(1); filter:drop-shadow(0 0 6px #f6c453)}50%{transform:translateY(-4px) scale(1.06); filter:drop-shadow(0 0 14px #f6c453)}}
+.intro-scroll{width:100%; background:#fffdf7; border:2px solid var(--paper-edge); border-radius:14px; padding:14px 16px; box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.intro-ref{font-weight:700; color:var(--ink-soft); margin-bottom:6px}
+.intro-quote{font-family:'Frank Ruhl Libre',Georgia,serif; font-size:26px; line-height:1.7; color:var(--ink)}
+.intro-bubble{display:flex; gap:10px; align-items:flex-start; background:#eef4fb; border:2px solid #3d6fa8; border-radius:16px; padding:12px 14px; width:100%}
+.intro-bubble .intro-q{font-size:30px; animation:introBounce 1.4s ease-in-out infinite}
+.intro-bubble p{margin:0; font-size:20px; line-height:1.6}
+@keyframes introBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.intro-arrow{font-size:34px; animation:introBounce 1.2s ease-in-out infinite}
+.intro-next{text-align:center; font-size:19px; line-height:1.6; margin:0}
+.build-flow{margin-top:10px}
+.build-node.build-pop .tb-dot{animation:buildPop .55s cubic-bezier(.2,1.6,.4,1)}
+.build-node.build-pop .tb-node-body{animation:buildSlide .5s ease-out}
+@keyframes buildPop{0%{transform:scale(.2); opacity:0}100%{transform:scale(1); opacity:1}}
+@keyframes buildSlide{0%{transform:translateX(20px); opacity:0}100%{transform:none; opacity:1}}
+#buildChoices .choice.wrong{animation:buildShake .4s}
+@keyframes buildShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.reflect-frame-l{display:block; font-weight:700; margin:10px 0 4px}
+@media (prefers-reduced-motion: reduce){
+  .reveal{opacity:1; transform:none; transition:none}
+  .intro-candle,.intro-bubble .intro-q,.intro-arrow,.build-node.build-pop .tb-dot,.build-node.build-pop .tb-node-body,#buildChoices .choice.wrong{animation:none}
+}

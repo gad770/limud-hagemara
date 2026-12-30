@@ -311,6 +311,48 @@
     </div>
   </section>
 
+  <!-- SUGYA INTRO: the mishna first, animated -->
+  <section class="page" id="view-sugya-intro" hidden>
+    <div class="eyebrow" id="introEyebrow">לפני שנכנסים לסוגיה</div>
+    <h2 id="introTitle"></h2>
+    <div class="intro-stage" id="introStage">
+      <div class="intro-candle reveal" data-r="0" aria-hidden="true">🕯️</div>
+      <p class="lede reveal" data-r="0">כל סוגיה בגמרא מתחילה במשנה. נקרא אותה קודם, ואז נראה מה הגמרא מקשה ומברר עליה.</p>
+      <div class="intro-scroll reveal" data-r="1">
+        <b id="introRef">📜 המשנה</b>
+        <div class="intro-quote" id="introQuote"></div>
+      </div>
+      <div class="intro-bubble reveal" data-r="2"><span class="intro-q">❓</span><p id="introNote"></p></div>
+      <div class="intro-arrow reveal" data-r="3" aria-hidden="true">⬇️</div>
+      <p class="intro-next reveal" data-r="3" id="introNext">עכשיו הגמרא נכנסת לדיון — נלמד אותה שלב אחר שלב, ונזהה בכל שלב מה היא עושה.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnIntroGo" type="button">יוצאים לדרך ←</button>
+      <button class="btn btn-ghost btn-small" id="btnIntroSkipAnim" type="button">הציגו הכל מיד</button>
+    </div>
+  </section>
+
+  <!-- INSIGHT: what is the discussion about? / what is the difference? -->
+  <section class="page" id="view-sugya-insight" hidden>
+    <div class="eyebrow">הבנת הסוגיה</div>
+    <div id="sugyaInsightBox"></div>
+  </section>
+
+  <!-- BUILD THE MAP yourself -->
+  <section class="page" id="view-sugya-build" hidden>
+    <div class="eyebrow">בונים את מפת הסוגיה</div>
+    <h2 id="buildTitle">מה קרה בכל שלב?</h2>
+    <p class="lede" id="buildLede">בכל שלב בחרו מה הגמרא אמרה שם, והמפה תיבנה לפניכם.</p>
+    <div class="tb-flow build-flow" id="buildFlow"></div>
+    <div id="buildAsk" hidden>
+      <h3 id="buildPrompt" style="font-size:24px"></h3>
+      <div class="choice-grid" id="buildChoices"></div>
+      <div class="banner" id="buildBanner" hidden></div>
+    </div>
+    <div class="banner great" id="buildDone" hidden>🎉 המפה שלכם מוכנה! עכשיו אתם יודעים לספר את הסוגיה מההתחלה ועד הסוף.</div>
+    <div class="btn-row"><button class="btn btn-primary" id="btnBuildContinue" type="button" hidden>המשך ←</button></div>
+  </section>
+
   <!-- TOOLBOX CHALLENGE (stage inside every sugya) -->
   <section class="page" id="view-sugya-tools" hidden>
     <div class="eyebrow">אתגר ארגז הכלים</div>
@@ -735,6 +777,14 @@
       <div class="eyebrow">הסבירו במילים שלכם</div>
       <h2>מה למדתם בסוגיה הזאת?</h2>
       <p class="lede">אין תשובה נכונה או לא נכונה — רק תכתבו במילים שלכם מה הבנתם. זה עוזר לבדוק, לעצמכם, אם באמת הבנתם — ונשאר לכם במחברת האישית לקרוא שוב בעתיד.</p>
+      <div id="reflectFrames" hidden>
+        <label class="reflect-frame-l" for="reflectF1">1. המשנה אומרת ש…</label>
+        <textarea id="reflectF1" rows="2" placeholder="כתבו במילים שלכם מה המשנה אומרת כאן"></textarea>
+        <label class="reflect-frame-l" for="reflectF2">2. הגמרא שואלת / מקשה / עונה…</label>
+        <textarea id="reflectF2" rows="3" placeholder="מה הקושי? מה השאלה? מה התירוץ?"></textarea>
+        <label class="reflect-frame-l" for="reflectF3">3. בסוף מסיקים ש…</label>
+        <textarea id="reflectF3" rows="2" placeholder="איך הדיון נגמר?"></textarea>
+      </div>
       <textarea id="reflectInput" placeholder="בסוגיה הזאת למדתי ש..."></textarea>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnReflectSave">שמרו ותמשיכו ←</button>
@@ -746,6 +796,10 @@
       <h2>בואו נשווה</h2>
       <div class="banner good" id="reflectYourText"></div>
       <h3 style="font-size:24px; margin-top:16px">הנה התשובות האמיתיות מהסוגיה, להשוואה:</h3>
+      <div id="reflectModel" hidden>
+        <h3 style="font-size:24px; margin-top:16px">כך אפשר היה לספר את הסוגיה — סמנו מה כיסיתם:</h3>
+        <div class="dict-list" id="reflectModelList"></div>
+      </div>
       <div class="dict-list" id="reflectCompareList"></div>
       <div class="btn-row"><button class="btn btn-primary" id="btnReflectCompareContinue">המשך ←</button></div>
     </div>
