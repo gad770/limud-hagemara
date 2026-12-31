@@ -270,6 +270,7 @@
     <div class="btn-row"><button class="btn btn-ghost btn-small" id="btnSugyaWhere" type="button" aria-expanded="false">🗺️ איפה אני בסוגיה?</button><button class="btn btn-ghost btn-small" id="btnSugyaDaf" type="button">📖 הדף המלא עם רש״י</button></div>
     <div id="sugyaWhereBox" hidden></div>
     <div class="gemara-card">
+      <div class="step-tag" id="sugyaStepTag" hidden></div>
       <div class="gemara-text" id="sugyaText">—</div>
       <div class="gemara-source" id="sugyaSource">בבא מציעא, דף לג ע״ב</div>
       <div class="audited-note" id="sugyaAuditNote"></div>
@@ -879,12 +880,14 @@
     <p class="lede" id="summaryText"></p>
     <div class="banner great" id="summaryCompetency" hidden></div>
     <div class="banner good" id="summaryModern" hidden></div>
+    <div class="banner good" id="summaryHalacha" hidden></div>
     <div class="btn-row" id="btnToggleChassidicRow" hidden>
       <button class="btn btn-ghost" id="btnToggleChassidic">💭 זווית חסידית</button>
     </div>
     <div class="banner good" id="summaryChassidic" hidden></div>
     <div class="btn-row" id="summaryFlowRow" hidden>
       <button class="btn btn-ghost" id="btnSummaryFlow">🗺️ מפת הסוגיה</button>
+      <button class="btn btn-ghost" id="btnSummaryWordSearch" type="button" hidden>🔤 תפזורת</button>
       <button class="btn btn-ghost" id="btnSummaryOrder" type="button" aria-expanded="false" hidden>🧩 סדרו את הסוגיה</button>
     </div>
     <div id="summaryFlowMap" hidden></div>

@@ -1479,7 +1479,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     stopSpeaking();
     if(studyMenu.open) studyMenu.close();
     speechFeedback('',false);
-    if(currentView==='summary' && view!=='summary'){ document.getElementById('summaryModern').hidden = true; document.getElementById('summaryChassidic').hidden = true; document.getElementById('btnToggleChassidicRow').hidden = true; }
+    if(currentView==='summary' && view!=='summary'){ document.getElementById('summaryModern').hidden = true; var _h = document.getElementById('summaryHalacha'); if(_h) _h.hidden = true; document.getElementById('summaryChassidic').hidden = true; document.getElementById('btnToggleChassidicRow').hidden = true; }
     if(view==='summary'){ saveLastRecap(); renderHomeRecap(); renderSummaryCompetency(); renderSummaryNext(); }
     views.forEach(function(v){
       document.getElementById('view-'+v).hidden = (v!==view);
@@ -2370,7 +2370,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
         });
       }
     }
-    document.getElementById('sugyaEyebrow').textContent = 'סוגיה';
+    var topicUnit = (activeUnits().filter(function(u){ return u.id === sugyaData.id; })[0]) || null;
+    document.getElementById('sugyaEyebrow').textContent = (topicUnit && (topicUnit.group || topicUnit.title)) || 'סוגיה';
     // genuine connective sentence to the sugya just finished — only when one
     // was actually found and written for this sugya (see sugyaData.bridge);
     // shown for the whole sugya, not just its first step, as a standing
@@ -2629,12 +2630,35 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     try{ seen = !!localStorage.getItem(tbSeenKey()); }catch(e){}
     document.getElementById('sugyaToolboxOffer').hidden = seen;
   }
+  // fixed tag on every step once the learner has named the move: icon + name (+ Hebrew ordinal when the same move repeats
+  // under one question, e.g. "תירוץ ב׳"), so the shape of the argument stays visible at a glance
+  var TB_ORD = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ז׳','ח׳','ט׳','י׳'];
+  function tbStepOrdinal(sugya, idx){
+    // numbered only inside a run of consecutive steps with the same move (e.g. two answers in a row to one question)
+    var steps = sugya.steps, role = steps[idx].role;
+    if(!role || role === 'makor' || role === 'sheela' || role === 'siyum') return '';
+    var lo = idx, hi = idx;
+    while(lo > 0 && steps[lo-1].role === role) lo--;
+    while(hi < steps.length-1 && steps[hi+1].role === role) hi++;
+    var pos = idx - lo + 1, total = hi - lo + 1;
+    return total >= 2 && pos <= TB_ORD.length ? TB_ORD[pos-1] : '';
+  }
+  function tbRenderStepTag(step, rs){
+    var el = document.getElementById('sugyaStepTag');
+    if(!el) return;
+    if(!rs || !step || !step.role || !TB_ROLES[step.role]){ el.hidden = true; return; }
+    var R = TB_ROLES[step.role], ord = tbStepOrdinal(currentSugya, sugyaIdx);
+    el.hidden = false;
+    el.style.setProperty('--tb-c', R.color);
+    el.textContent = R.icon + ' ' + R.name + (ord ? ' ' + ord : '');
+  }
   function tbOnRenderStep(){
     var step = currentSugya.steps[sugyaIdx];
     var block = document.getElementById('sugyaRoleBlock');
     tbShowContentQ(true);
     if(!step || !step.role){ block.hidden = true; return; }
     var rs = tbRoleState[sugyaIdx];
+    tbRenderStepTag(step, rs);
     if(rs){
       tbRenderRoleReview(step, rs);
       block.hidden = false;
@@ -2727,6 +2751,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     tbRoleState[sugyaIdx] = {opts:opts, chosen:chosen, correct: chosen === step.role, retried: !!tried};
     tbRsrsRegister(currentSugya.id, sugyaIdx, chosen === step.role && !tried);
     tbRenderRoleReview(step, tbRoleState[sugyaIdx]);
+    tbRenderStepTag(step, tbRoleState[sugyaIdx]);
     tbFillMarked(document.getElementById('sugyaText'), displayText(step.text), step.roleCue);
     tbShowContentQ(true);
   }
@@ -2845,6 +2870,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       cc.appendChild(cb); cc.appendChild(document.createTextNode(s.mapConclusion));
       wrap.appendChild(cc);
     }
+    if(s.halacha && s.halacha.text){
+      var hh = document.createElement('div'); hh.className = 'tb-conclusion tb-halacha';
+      var hb = document.createElement('b'); hb.textContent = '📌 למעשה: ';
+      hh.appendChild(hb); hh.appendChild(document.createTextNode(s.halacha.text));
+      wrap.appendChild(hh);
+    }
     container.appendChild(wrap);
   }
   function tbSetupSummaryFlow(s){
@@ -2852,11 +2883,103 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var box = document.getElementById('summaryFlowMap');
     box.hidden = true; box.innerHTML = '';
     row.hidden = !tbSugyaHasRoles(s);
+    var wsBtn = document.getElementById('btnSummaryWordSearch'); if(wsBtn) wsBtn.hidden = wsWords(s.id).length < 4;
+    if(wsBtn && !wsBtn.hidden) row.hidden = false;
     tbSummarySugya = s;
     tbOgSetupSummary(s);
     tbMiniSetupSummary(s);
   }
   var tbSummarySugya = null;
+  // ---------- word search (תפזורת): find this sugya's Aramaic words, clue = their meaning (idea taken from classroom worksheets) ----------
+  var WS_SIZE = 10, WS_LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת';
+  function wsNorm(t){ return stripNikud(String(t||'')).replace(/[־\s]/g,'').replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ'); }
+  function wsWords(sugyaId){
+    var data = chapterData.get(activeChapterId), dict = (data && data.dictionary) || [], seen = {}, cur = [], older = [];
+    dict.forEach(function(w, i){
+      var raw = stripNikud(String(w.term||'')).replace(/־/g,'');
+      if(!/^[א-ת]{3,8}$/.test(raw) || !w.meaning || String(w.meaning).length > 60) return;
+      var mean = wsNorm(w.meaning);
+      if(mean.length < 4 || mean.indexOf(wsNorm(raw)) !== -1 || wsNorm(raw).indexOf(mean) !== -1) return; // a clue that gives the word away (or is just the word) teaches nothing
+      var key = wsNorm(raw); if(seen[key]) return; seen[key] = 1;
+      var entry = {term:w.term, plain:key, meaning:String(w.meaning), idx:i};
+      (w.sugya === sugyaId ? cur : older).push(entry);
+    });
+    var pickOlder = older;
+    var chosen = shuffleArr(cur).slice(0, 6);
+    if(chosen.length < 6){
+      var curIdx = dict.findIndex(function(w){ return w.sugya === sugyaId; });
+      var before = pickOlder.filter(function(e){ return curIdx < 0 || e.idx < curIdx; }).slice(-12);
+      chosen = chosen.concat(shuffleArr(before).slice(0, 6 - chosen.length));
+    }
+    return chosen.length >= 4 ? chosen : [];
+  }
+  function wsBuild(words){
+    var N = WS_SIZE, dirs = [[0,1],[1,0]]; // across (read right to left) and down
+    for(var attempt = 0; attempt < 60; attempt++){
+      var grid = [], placed = [], ok = true;
+      for(var r = 0; r < N; r++){ grid.push(new Array(N).fill('')); }
+      var order = words.slice().sort(function(a,b){ return b.plain.length - a.plain.length; });
+      for(var wi = 0; wi < order.length && ok; wi++){
+        var w = order[wi], done = false;
+        for(var t = 0; t < 80 && !done; t++){
+          var d = dirs[Math.floor(Math.random()*2)], L = w.plain.length;
+          var across = d[1] === 1, cells = [];
+          var rr0 = across ? Math.floor(Math.random()*N) : Math.floor(Math.random()*(N-L+1));
+          var cc0 = across ? Math.floor(Math.random()*(N-L+1)) : Math.floor(Math.random()*N);
+          for(var k = 0; k < L; k++){
+            // the grid is rendered rtl, so a lower column index is further right: across = read right to left; down = top to bottom
+            cells.push(across ? [rr0, cc0+k] : [rr0+k, cc0]);
+          }
+          var fits = cells.every(function(cc, k){ var v = grid[cc[0]][cc[1]]; return v === '' || v === w.plain[k]; });
+          if(!fits) continue;
+          cells.forEach(function(cc, k){ grid[cc[0]][cc[1]] = w.plain[k]; });
+          placed.push({word:w, cells:cells}); done = true;
+        }
+        if(!done) ok = false;
+      }
+      if(ok){
+        for(var rr = 0; rr < N; rr++) for(var cc2 = 0; cc2 < N; cc2++) if(grid[rr][cc2] === '') grid[rr][cc2] = WS_LETTERS[Math.floor(Math.random()*WS_LETTERS.length)];
+        return {grid:grid, placed:placed};
+      }
+    }
+    return null;
+  }
+  function openWordSearch(sugyaId){
+    var words = wsWords(sugyaId), built = words.length ? wsBuild(words) : null;
+    if(!built) return;
+    var overlay = document.createElement('div'); overlay.className = 'admin-skip-overlay tb-overlay';
+    var box = document.createElement('div'); box.className = 'admin-skip-box tb-overlay-box ws-box';
+    var h = document.createElement('h3'); h.textContent = '🔤 תפזורת: מצאו את המילים'; box.appendChild(h);
+    var p = document.createElement('p'); p.textContent = 'המילים מופיעות מימין לשמאל או מלמעלה למטה. מי שמצא — לוחץ על האות הראשונה ועל האחרונה. הרמז הוא הפירוש של המילה.'; box.appendChild(p);
+    var gridEl = document.createElement('div'); gridEl.className = 'ws-grid'; gridEl.style.gridTemplateColumns = 'repeat(' + WS_SIZE + ', 1fr)';
+    var cellEls = [], first = null;
+    for(var r = 0; r < WS_SIZE; r++){ cellEls.push([]); for(var c = 0; c < WS_SIZE; c++){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ws-cell'; b.textContent = built.grid[r][c];
+      (function(r, c, b){ b.addEventListener('click', function(){
+        if(!first){ first = [r, c]; b.classList.add('ws-sel'); return; }
+        var f = first; first = null; cellEls[f[0]][f[1]].classList.remove('ws-sel');
+        built.placed.forEach(function(pl){
+          if(pl.found) return;
+          var a = pl.cells[0], z = pl.cells[pl.cells.length-1];
+          var hit = (a[0]===f[0]&&a[1]===f[1]&&z[0]===r&&z[1]===c) || (z[0]===f[0]&&z[1]===f[1]&&a[0]===r&&a[1]===c);
+          if(hit){ pl.found = true; pl.cells.forEach(function(cc){ cellEls[cc[0]][cc[1]].classList.add('ws-found'); }); pl.li.classList.add('ws-done'); pl.li.textContent = '✓ ' + pl.word.term + ' — ' + pl.word.meaning; check(); }
+        });
+      }); })(r, c, b);
+      cellEls[r].push(b); gridEl.appendChild(b);
+    } }
+    box.appendChild(gridEl);
+    var ul = document.createElement('ul'); ul.className = 'ws-list';
+    built.placed.slice().sort(function(a,b){ return a.word.idx - b.word.idx; }).forEach(function(pl){
+      var li = document.createElement('li'); li.textContent = '❓ ' + pl.word.meaning; pl.li = li; ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    var msg = document.createElement('div'); msg.className = 'banner great'; msg.hidden = true; msg.textContent = '🎉 מצאתם את כל המילים!'; box.appendChild(msg);
+    function check(){ if(built.placed.every(function(pl){ return pl.found; })) msg.hidden = false; }
+    var close = document.createElement('button'); close.type = 'button'; close.className = 'btn btn-primary'; close.textContent = 'סגירה';
+    close.addEventListener('click', function(){ overlay.remove(); }); box.appendChild(close);
+    overlay.appendChild(box); document.body.appendChild(overlay);
+  }
+  document.getElementById('btnSummaryWordSearch').addEventListener('click', function(){ if(currentSugya) openWordSearch(currentSugya.id); });
   document.getElementById('btnSummaryFlow').addEventListener('click', function(){
     var box = document.getElementById('summaryFlowMap');
     if(!box.hidden){ box.hidden = true; return; }
@@ -3969,6 +4092,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('summaryTitle').textContent = summary.title;
     var curChapter = CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || {title:''};
     document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total).replace('{chapter}',chapterFull(curChapter).replace(/^פרק /,''));
+    var halEl = document.getElementById('summaryHalacha');
+    var hal = currentSugya.halacha;
+    if(halEl){
+      if(hal && hal.text){ halEl.hidden = false; halEl.textContent = '📌 למעשה: ' + hal.text + (hal.source ? ' (' + hal.source + ')' : '') + ' — בשאלות הלכה למעשה שואלים רב.'; }
+      else halEl.hidden = true;
+    }
     var modern = data.modern[currentSugya.id];
     var modernEl = document.getElementById('summaryModern');
     if(modern){ modernEl.hidden = false; modernEl.innerHTML = '<b>🌍 זה קורה גם היום:</b> ' + modern; }

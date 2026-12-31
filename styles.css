@@ -539,3 +539,17 @@ body.has-admin-nav{padding-bottom:60px}
   .reveal{opacity:1; transform:none; transition:none}
   .intro-candle,.intro-bubble .intro-q,.intro-arrow,.build-node.build-pop .tb-dot,.build-node.build-pop .tb-node-body,#buildChoices .choice.wrong{animation:none}
 }
+
+/* fixed move tag on a sugya step + "למעשה" line */
+.step-tag{display:inline-block; margin:0 0 8px; padding:4px 14px; border-radius:999px; font-family:'Rubik',sans-serif; font-size:19px; font-weight:700; color:#fff; background:var(--tb-c,#8a6d3b)}
+.tb-halacha{margin-top:10px; border-top:1px dashed rgba(0,0,0,.25); padding-top:8px}
+
+/* word search */
+.ws-box{max-width:560px; max-height:92vh; overflow:auto}
+.ws-grid{display:grid; gap:3px; direction:rtl; margin:10px auto; max-width:440px}
+.ws-cell{font-family:'Rubik',sans-serif; font-size:22px; font-weight:700; padding:6px 0; border:1px solid #cdbf9a; border-radius:6px; background:#fffdf5; color:var(--ink); cursor:pointer}
+.ws-cell.ws-sel{background:#ffe08a; border-color:#c89b1e}
+.ws-cell.ws-found{background:#bfe3b4; border-color:#4f8a5b}
+.ws-list{list-style:none; padding:0; margin:8px 0; text-align:right}
+.ws-list li{margin:4px 0; font-size:18px}
+.ws-list li.ws-done{color:#2f6b3c; font-weight:700}
