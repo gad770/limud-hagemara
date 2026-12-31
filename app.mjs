@@ -3493,6 +3493,21 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('introNote').textContent = mc.note || '';
     var link = s.prevLink || s.bridge;
     document.getElementById('introNext').textContent = (link ? link + ' ' : '') + 'עכשיו הגמרא נכנסת לדיון — נלמד אותה שלב אחר שלב, ונזהה בכל שלב מה היא עושה.';
+    var shape = document.getElementById('introShape');
+    if(shape){
+      var seq = (s.steps || []).filter(function(st){ return st.role && TB_ROLES[st.role]; });
+      shape.replaceChildren();
+      if(seq.length >= 3){
+        var lab = document.createElement('div'); lab.className = 'intro-shape-label'; lab.textContent = '🗺️ ככה בנויה הסוגיה — עוד לא יודעים מה בכל שלב, נגלה בדרך:'; shape.appendChild(lab);
+        var row = document.createElement('div'); row.className = 'intro-shape-row';
+        seq.forEach(function(st, i){
+          var R = TB_ROLES[st.role], chip = document.createElement('span'); chip.className = 'intro-chip'; chip.style.setProperty('--tb-c', R.color); chip.textContent = R.icon + ' ' + R.name;
+          row.appendChild(chip);
+          if(i < seq.length - 1){ var ar = document.createElement('span'); ar.className = 'intro-chip-arrow'; ar.textContent = '←'; ar.setAttribute('aria-hidden', 'true'); row.appendChild(ar); }
+        });
+        shape.appendChild(row); shape.hidden = false;
+      } else shape.hidden = true;
+    }
     introClear();
     var els = document.querySelectorAll('#introStage .reveal');
     els.forEach(function(el){ el.classList.remove('show'); });
@@ -3674,17 +3689,18 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   // summary screen entries for both games
   function tbMiniSetupSummary(s){
     var row = document.getElementById('summaryPracticeRow'), box = document.getElementById('summaryPracticeBox');
-    var bd = document.getElementById('btnSummaryDispute'), bw = document.getElementById('btnSummaryWho');
+    var bd = document.getElementById('btnSummaryDispute'), bw = document.getElementById('btnSummaryWho'), br = document.getElementById('btnSummaryRole');
     box.__tbQGen = (box.__tbQGen || 0) + 1;
     box.hidden = true; box.innerHTML = '';
-    var hasD = tbDisputeQuestions(s).length > 0, hasW = tbWhoItems(s).length > 0;
-    bd.hidden = !hasD; bw.hidden = !hasW; row.hidden = !(hasD || hasW);
-    bd.setAttribute('aria-expanded', 'false'); bw.setAttribute('aria-expanded', 'false');
+    var hasD = tbDisputeQuestions(s).length > 0, hasW = tbWhoItems(s).length > 0, hasR = tbRoleQuestions(s).length > 0;
+    bd.hidden = !hasD; bw.hidden = !hasW; br.hidden = !hasR; row.hidden = !(hasD || hasW || hasR);
+    bd.setAttribute('aria-expanded', 'false'); bw.setAttribute('aria-expanded', 'false'); br.setAttribute('aria-expanded', 'false');
     tbMiniSummaryLabels(s);
   }
   function tbMiniSummaryLabels(s){
     document.getElementById('btnSummaryDispute').textContent = '⚖️ מצא את המחלוקת' + tbStarsText(tbMiniStarsOf('d:' + s.id));
     document.getElementById('btnSummaryWho').textContent = '🗣️ מי אמר?' + tbStarsText(tbMiniStarsOf('w:' + s.id));
+    document.getElementById('btnSummaryRole').textContent = '🎭 בתפקיד החכם' + tbStarsText(tbMiniStarsOf('r:' + s.id));
   }
   function tbMiniSummaryToggle(btn, runner){
     var s = tbSummarySugya, box = document.getElementById('summaryPracticeBox');
@@ -3695,6 +3711,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       box.hidden = true; box.innerHTML = '';
       document.getElementById('btnSummaryDispute').setAttribute('aria-expanded', 'false');
       document.getElementById('btnSummaryWho').setAttribute('aria-expanded', 'false');
+      document.getElementById('btnSummaryRole').setAttribute('aria-expanded', 'false');
     }
     closeBox();
     if(wasOpen) return;
@@ -3705,9 +3722,57 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   document.getElementById('btnSummaryDispute').addEventListener('click', function(){
     tbMiniSummaryToggle(this, function(box, s, close, stars){ return tbRunDispute(box, s, close, stars); });
   });
+  document.getElementById('btnSummaryRole').addEventListener('click', function(){
+    tbMiniSummaryToggle(this, function(box, s, close, stars){ return tbRunRole(box, s, close, stars); });
+  });
   document.getElementById('btnSummaryWho').addEventListener('click', function(){
     tbMiniSummaryToggle(this, function(box, s, close, stars){ return tbRunWho(box, tbWhoPoolFromSugya(s), 4, close, 'w:' + s.id, stars); });
   });
+
+  // ---- 2b) role play: "you are the sage" — answer as the speaker (a position in a dispute, or the reply to a challenge) ----
+  function tbRoleQuestions(s){
+    var qs = [], title = tbSugyaTitle(s.id);
+    var ch = tbChapterOfSugya(s.id), data = ch && chapterData.get(ch.id);
+    var otherSays = [], otherAnswers = [];
+    if(data) Object.keys(data.sugyas).forEach(function(id){
+      var o = data.sugyas[id]; if(id === s.id) return;
+      if(tbDisputeValid(o)) o.dispute.sides.forEach(function(x){ otherSays.push(x.says); });
+      (o.steps || []).forEach(function(st){ if(st.role === 'terutz' && st.roleLabel) otherAnswers.push(st.roleLabel); });
+    });
+    function fill(correct, near, far){
+      var wrong = near.filter(function(t, i, a){ return t && t !== correct && a.indexOf(t) === i; });
+      if(wrong.length < 3) wrong = wrong.concat(shuffleArr(far.filter(function(t){ return t && t !== correct && wrong.indexOf(t) === -1; })).slice(0, 3 - wrong.length));
+      return wrong.slice(0, 3);
+    }
+    if(tbDisputeValid(s)){
+      var sides = s.dispute.sides.slice(0, 4);
+      sides.forEach(function(x){
+        var near = sides.filter(function(y){ return y !== x; }).map(function(y){ return y.says; });
+        var wrong = fill(x.says, near, otherSays);
+        if(wrong.length >= 2) qs.push({prompt:'🎭 את/ה ' + x.who + '. מה אתה אומר בסוגיה?', source:title, choices:[x.says].concat(wrong), why:s.dispute.reason || (x.who + ' — ' + x.says + '.')});
+      });
+    }
+    var steps = s.steps || [];
+    for(var i = 0; i < steps.length - 1; i++){
+      var a = steps[i], b = steps[i+1];
+      if((a.role === 'kushya' || a.role === 'sheela') && b.role === 'terutz' && a.roleLabel && b.roleLabel){
+        var near2 = steps.filter(function(st, j){ return j !== i+1 && st.role === 'terutz' && st.roleLabel; }).map(function(st){ return st.roleLabel; });
+        var wrong2 = fill(b.roleLabel, near2, otherAnswers);
+        if(wrong2.length >= 2) qs.push({prompt:'🎭 את/ה החכם שצריך לענות. ' + (a.role === 'kushya' ? 'מקשים עליך' : 'שואלים אותך') + ': ״' + a.roleLabel + '״ — מה עונים?', source:title, choices:[b.roleLabel].concat(wrong2), why:b.roleLabel});
+      }
+    }
+    return qs.slice(0, 5);
+  }
+  function tbRunRole(box, s, onClose, onStars){
+    var qs = tbRoleQuestions(s);
+    if(!qs.length) return false;
+    tbQuizRun(box, {
+      title:'🎭 בתפקיד החכם', sub:'עונים בשם החכם, כמו בבית המדרש', questions:qs, onClose:onClose,
+      rebuild:function(){ return tbRoleQuestions(s); },
+      onFinish:function(c, t){ var st = tbMiniAward('r:' + s.id, c, t); if(onStars) onStars(); return st; }
+    });
+    return true;
+  }
 
   // ---- 3) spaced review of the sugya moves (Leitner boxes 1/3/7/14 days), stored per profile and synced ----
   var TB_RSRS_DAYS = [1, 3, 7, 14];

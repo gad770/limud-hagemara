@@ -553,3 +553,10 @@ body.has-admin-nav{padding-bottom:60px}
 .ws-list{list-style:none; padding:0; margin:8px 0; text-align:right}
 .ws-list li{margin:4px 0; font-size:18px}
 .ws-list li.ws-done{color:#2f6b3c; font-weight:700}
+
+/* sugya shape preview in the intro */
+.intro-shape{margin:10px 0; text-align:center}
+.intro-shape-label{font-size:18px; margin-bottom:6px; color:var(--ink)}
+.intro-shape-row{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center}
+.intro-chip{display:inline-block; padding:3px 12px; border-radius:999px; font-family:'Rubik',sans-serif; font-size:17px; font-weight:700; color:#fff; background:var(--tb-c,#8a6d3b)}
+.intro-chip-arrow{font-size:18px; color:#7a6a45}
