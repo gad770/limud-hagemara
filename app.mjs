@@ -383,6 +383,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   function pKey(base){ return base + ':' + ACTIVE_PROFILE_ID; }
   // the 'למעשה' lines (sugya.halacha) are hidden until a rabbi approves them; set to true to show them again
   var HALACHA_APPROVED = false;
+  // a sugya marked `rabbiApproved: true` in its content was reviewed by a rabbi: it gets a badge and shows its 'למעשה' line
+  function halachaVisible(sugya){ return !!(sugya && sugya.halacha && sugya.halacha.text && (HALACHA_APPROVED || sugya.rabbiApproved === true)); }
   function activeProfile(){
     var found = null;
     profilesData.list.forEach(function(p){ if(p.id === ACTIVE_PROFILE_ID) found = p; });
@@ -2379,7 +2381,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(!el) return;
     var ok = !!(sugya && sugya.audited === true);
     el.className = ok ? 'audited-note' : 'audited-note unaudited';
-    el.textContent = ok ? '✓ ההסברים בסוגיה זו נבדקו מול ספריא ורש״י' : 'ההסברים בסוגיה זו עדיין לא נבדקו מול המקורות';
+    el.textContent = ok ? ('✓ ההסברים בסוגיה זו נבדקו מול ספריא ורש״י' + (sugya.rabbiApproved === true ? ' ✓ ועברו בדיקת רב' : '')) : 'ההסברים בסוגיה זו עדיין לא נבדקו מול המקורות';
   }
   function startSugya(sugyaData,saved){
     if(saved && typeof saved.fps === 'string' && saved.fps !== stepsFps(sugyaData)) saved = null; // the sugya's steps changed since the bookmark was saved
@@ -2931,7 +2933,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       cc.appendChild(cb); cc.appendChild(document.createTextNode(s.mapConclusion));
       wrap.appendChild(cc);
     }
-    if(HALACHA_APPROVED && s.halacha && s.halacha.text){
+    if(halachaVisible(s)){
       var hh = document.createElement('div'); hh.className = 'tb-conclusion tb-halacha';
       var hb = document.createElement('b'); hb.textContent = '📌 למעשה: ';
       hh.appendChild(hb); hh.appendChild(document.createTextNode(s.halacha.text));
@@ -4378,7 +4380,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var curChapter = CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || {title:''};
     document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total).replace('{chapter}',chapterFull(curChapter).replace(/^פרק /,''));
     var halEl = document.getElementById('summaryHalacha');
-    var hal = HALACHA_APPROVED ? currentSugya.halacha : null;
+    var hal = halachaVisible(currentSugya) ? currentSugya.halacha : null;
     if(halEl){
       if(hal && hal.text){ halEl.hidden = false; halEl.textContent = '📌 למעשה: ' + hal.text + (hal.source ? ' (' + hal.source + ')' : '') + ' — בשאלות הלכה למעשה שואלים רב.'; }
       else halEl.hidden = true;

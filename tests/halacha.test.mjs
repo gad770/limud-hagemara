@@ -17,3 +17,13 @@ test('optional "למעשה" line (sugya.halacha) is well formed and always sourc
   }
   assert.ok(withLine >= 0);
 });
+
+test('rabbiApproved, when present, is a boolean', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  for (const f of (await readdir(new URL('../content/', import.meta.url))).filter((n) => n.endsWith('.json'))) {
+    const data = JSON.parse(await readFile(new URL(`../content/${f}`, import.meta.url), 'utf8'));
+    for (const [id, s] of Object.entries(data.sugyas || {})) {
+      if ('rabbiApproved' in s) assert.equal(typeof s.rabbiApproved, 'boolean', `${id}.rabbiApproved`);
+    }
+  }
+});
