@@ -3525,6 +3525,32 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   });
 
   // ---------- insight stage: "what is the discussion about?" / "what is the difference?" (data: sugya.insight) ----------
+  // "complete the conclusion": the sugya's one-line conclusion is cut at a natural break; the learner picks the true ending
+  function tbClozeSplit(text){
+    var t = String(text || '').trim(), words = t.split(/\s+/);
+    if(words.length < 9) return null;
+    var best = null, mid = t.length * 0.5, re = /(?:;|,| — | – )\s*/g, m;
+    while((m = re.exec(t))){
+      var head = t.slice(0, m.index + (m[0].trim() === '—' || m[0].trim() === '–' ? 0 : 1)).trim(), tail = t.slice(m.index + m[0].length).trim();
+      if(head.split(/\s+/).length < 4 || tail.split(/\s+/).length < 4) continue;
+      if((head.match(/\(/g) || []).length !== (head.match(/\)/g) || []).length || (head.match(/״/g) || []).length % 2) continue; // never cut inside a bracket or a quotation
+      if(!best || Math.abs(m.index - mid) < Math.abs(best.at - mid)) best = {at:m.index, head:head.replace(/[;,]$/, ''), tail:tail};
+    }
+    return best;
+  }
+  function tbClozeQuestion(s){
+    var sp = tbClozeSplit(s && s.mapConclusion);
+    if(!sp) return null;
+    var ch = tbChapterOfSugya(s.id), data = ch && chapterData.get(ch.id), pool = [];
+    if(data) Object.keys(data.sugyas).forEach(function(id){
+      var o = data.sugyas[id]; if(id === s.id) return;
+      var x = tbClozeSplit(o.mapConclusion);
+      if(x && x.tail !== sp.tail && x.tail.length > sp.tail.length * 0.6 && x.tail.length < sp.tail.length * 1.6) pool.push(x.tail);
+    });
+    var wrong = shuffleArr(pool.filter(function(t, i, a){ return a.indexOf(t) === i; })).slice(0, 3);
+    if(wrong.length < 3) return null;
+    return {prompt:'השלימו את מסקנת הגמרא:', quote:sp.head + ' …', choices:[sp.tail].concat(wrong), why:'בסיכום: ' + s.mapConclusion};
+  }
   function startSugyaInsight(s, done){
     var ins = s && s.insight, qs = [];
     if(ins && ins.topic && ins.topic.correct && Array.isArray(ins.topic.wrong)){
@@ -3533,6 +3559,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(ins && ins.diff && ins.diff.q && ins.diff.correct && Array.isArray(ins.diff.wrong)){
       qs.push({prompt:ins.diff.q, choices:[ins.diff.correct].concat(ins.diff.wrong), why:''});
     }
+    var cloze = tbClozeQuestion(s);
+    if(cloze) qs.push(cloze);
     if(!qs.length){ done(); return; }
     var box = document.getElementById('sugyaInsightBox');
     show('sugya-insight');
