@@ -1119,6 +1119,29 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   var nikudOn = true;
   try{ nikudOn = localStorage.getItem(pKey('gemaraNikud')) !== 'off'; }catch(e){}
   function stripNikud(s){ return (s||'').replace(/[֑-ׇ]/g,''); }
+  // short fingerprint of a step (its Aramaic text): lets saved per-step data find its step again after steps are inserted into a sugya
+  function stepFp(step){
+    var t = stripNikud(step && step.text || '').replace(/[^א-ת]/g,'').slice(0, 48), h = 5381;
+    for(var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function stepsFps(sugya){ return (sugya.steps || []).map(stepFp).join(','); }
+  // moves/removes entries of a map keyed 'sid#idx' whose stored fingerprint no longer matches the step at that index
+  function relocateStepKeys(map){
+    var changed = false;
+    Object.keys(map).forEach(function(id){
+      var e = map[id], k = id.lastIndexOf('#');
+      if(!e || !e.h || k < 1) return;
+      var sid = id.slice(0, k), idx = parseInt(id.slice(k + 1), 10), s = SUGYA_BY_ID[sid];
+      if(!s || !Array.isArray(s.steps)) return;
+      if(s.steps[idx] && stepFp(s.steps[idx]) === e.h) return;
+      var j = -1;
+      for(var n = 0; n < s.steps.length; n++){ if(stepFp(s.steps[n]) === e.h){ j = n; break; } }
+      delete map[id]; changed = true;
+      if(j >= 0 && !map[sid + '#' + j]) map[sid + '#' + j] = e;
+    });
+    return changed;
+  }
   function sampleWords(pool, n){
     return shuffleArr(pool.slice()).slice(0, Math.min(n, pool.length));
   }
@@ -2359,6 +2382,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     el.textContent = ok ? '✓ ההסברים בסוגיה זו נבדקו מול ספריא ורש״י' : 'ההסברים בסוגיה זו עדיין לא נבדקו מול המקורות';
   }
   function startSugya(sugyaData,saved){
+    if(saved && typeof saved.fps === 'string' && saved.fps !== stepsFps(sugyaData)) saved = null; // the sugya's steps changed since the bookmark was saved
     currentSugya = sugyaData;
     sugyaIdx = 0; sugyaCorrectCount = 0;
     sugyaMissedWords = [];
@@ -2401,7 +2425,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
   function saveSugyaBookmark(stage){
     saveStudyBookmark(currentSugya.id,{
-      stage:stage,step:Math.min(sugyaIdx,currentSugya.steps.length-1),draft:document.getElementById('sugyaTranslateInput').value,
+      stage:stage,fps:stepsFps(currentSugya),step:Math.min(sugyaIdx,currentSugya.steps.length-1),draft:document.getElementById('sugyaTranslateInput').value,
       answers:sugyaStepState.map(function(answer){ return answer && {choice:answer.chosenIndex,translation:answer.translation,shown:answer.choicesUsed}; })
     });
   }
@@ -3902,6 +3926,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var q = (typeof question === 'string' && question.trim()) ? question.trim().slice(0, 120) : ((cur && cur.q) || '');
     m[id] = {n:Math.min(((cur && cur.n) || 0) + 1, 99), last:todayStr()};
     if(q) m[id].q = q;
+    var st1 = SUGYA_BY_ID[sid] && SUGYA_BY_ID[sid].steps[idx]; if(st1) m[id].h = stepFp(st1); else if(cur && cur.h) m[id].h = cur.h;
     tbMissSave(m);
   }
   function tbMissClear(id){
@@ -3910,6 +3935,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
   function tbMissIds(){
     var m = tbMissLoad();
+    if(relocateStepKeys(m)) tbMissSave(m);
     return Object.keys(m).filter(function(id){
       var p = tbRsrsParse(id);
       return p && catalogSugyas.has(p.sid) && m[id] && m[id].n > 0;
@@ -3981,12 +4007,14 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(m[id]) return;
     var box = correct ? 2 : 1;
     m[id] = {box:box, dueDate:tbRsrsDue(box)};
+    var st0 = SUGYA_BY_ID[sid] && SUGYA_BY_ID[sid].steps[idx]; if(st0) m[id].h = stepFp(st0);
     tbRsrsSave(m);
   }
   function tbRsrsApply(id, correct){
     var m = tbRsrsLoad(), cur = m[id] || {box:1};
     var box = correct ? Math.min((cur.box || 1) + 1, TB_RSRS_DAYS.length) : 1;
     m[id] = {box:box, dueDate:tbRsrsDue(box)};
+    if(cur.h) m[id].h = cur.h;
     tbRsrsSave(m);
     return TB_RSRS_DAYS[box - 1];
   }
@@ -3996,6 +4024,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   }
   function tbRsrsDueIds(){
     var m = tbRsrsLoad(), today = todayStr(), out = [];
+    if(relocateStepKeys(m)) tbRsrsSave(m);
     Object.keys(m).forEach(function(id){
       var e = m[id], p = tbRsrsParse(id);
       if(!p || !e || typeof e.dueDate !== 'string' || e.dueDate > today || !catalogSugyas.has(p.sid)) return;
