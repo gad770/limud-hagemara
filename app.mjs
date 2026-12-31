@@ -2492,7 +2492,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     });
     sugyaStepState[sugyaIdx] = {chosenIndex:i, correct:correct, bannerText:bannerText, choicesUsed:choicesList, wordCheck:wordCheck, translation:sugyaCurrentTranslation};
     saveSugyaBookmark('sugya');
-    if(!correct) tbMissAdd(currentSugya.id, sugyaIdx);
+    if(!correct) tbMissAdd(currentSugya.id, sugyaIdx, step.question);
     if(correct) sugyaCorrectCount++;
     adjustAdaptiveLevel(correct);
     reviewSugyaState(step, sugyaStepState[sugyaIdx], box);
@@ -2515,7 +2515,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
         var wordCheck = checkStepTranslation(sugyaCurrentTranslation, wordsInStepText(step));
         sugyaStepState[sugyaIdx] = {chosenIndex:-1, correct:false, bannerText:null, choicesUsed:choicesList, wordCheck:wordCheck, skipped:true, translation:sugyaCurrentTranslation};
         saveSugyaBookmark('sugya');
-        tbMissAdd(currentSugya.id, sugyaIdx);
+        tbMissAdd(currentSugya.id, sugyaIdx, step.question);
         deductCoins(STEP_SKIP_PENALTY);
         document.getElementById('sugyaTranslateBox').hidden = true;
         document.getElementById('sugyaQABlock').hidden = false;
@@ -3862,10 +3862,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     }
     try{ localStorage.setItem(tbMissKey(), JSON.stringify(m)); }catch(e){}
   }
-  function tbMissAdd(sid, idx){
+  function tbMissAdd(sid, idx, question){
     if(!sid || !(idx >= 0)) return;
     var m = tbMissLoad(), id = sid + '#' + idx, cur = m[id];
+    var q = (typeof question === 'string' && question.trim()) ? question.trim().slice(0, 120) : ((cur && cur.q) || '');
     m[id] = {n:Math.min(((cur && cur.n) || 0) + 1, 99), last:todayStr()};
+    if(q) m[id].q = q;
     tbMissSave(m);
   }
   function tbMissClear(id){
@@ -3897,7 +3899,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var wrong = st.choices.filter(function(t, i){ return i !== st.correct; }).map(cleanChoiceText).slice(0, 3);
     if(wrong.length < 2) return null;
     return {prompt:st.question, quote:tbFirstWords(st.text, 28), source:tbSugyaTitle(p.sid), choices:[right].concat(wrong), why:st.explain || '',
-      onAnswer:function(ok){ if(ok) tbMissClear(id); else tbMissAdd(p.sid, p.idx); }};
+      onAnswer:function(ok){ if(ok) tbMissClear(id); else tbMissAdd(p.sid, p.idx, st.question); }};
   }
   function tbMissBuild(){
     var qs = [];
@@ -7206,7 +7208,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     renderParentList('parentAllSugyas', completed.map(function(item){ return item.title; }), 'עדיין לא הושלמו סוגיות.');
     var missed = tbMissIds().slice(0, 6).map(function(id){
       var p = tbRsrsParse(id), e = tbMissLoad()[id];
-      return tbParentUnitTitle(p.sid) + ' — שלב ' + (p.idx + 1) + ' (' + e.n + (e.n === 1 ? ' טעות' : ' טעויות') + ')';
+      return tbParentUnitTitle(p.sid) + ' — שלב ' + (p.idx + 1) + (e.q ? ' — ״' + e.q + '״' : '') + ' (' + e.n + (e.n === 1 ? ' טעות' : ' טעויות') + ')';
     });
     renderParentList('parentMissed', missed, 'אין כרגע שאלות שהילד/ה נתקע/ה בהן. 🎉');
     renderParentList('parentHardWords', hardWords, 'עדיין אין מספיק נתונים מהתרגומים ומהכרטיסיות.');
@@ -7295,7 +7297,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     },
     gemaraMissLogV1:function(v){
       return backupMap(v, function(e,id){
-        return /^[A-Za-z0-9_]+#\d+$/.test(id) && backupObject(e) && backupNumber(e.n, 99) && backupDate(e.last);
+        return /^[A-Za-z0-9_]+#\d+$/.test(id) && backupObject(e) && backupNumber(e.n, 99) && backupDate(e.last) && (e.q === undefined || (typeof e.q === 'string' && e.q.length <= 200));
       });
     },
     gemaraMiniStarsV1:function(v){
