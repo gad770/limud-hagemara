@@ -1467,7 +1467,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   ['btnTip','btnDict','btnAramDict','btnBadges'].forEach(function(id){
     document.getElementById(id).addEventListener('click',function(){ studyMenu.close(); });
   });
-  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview','sugya-tools','daf-full','sugya-intro','sugya-insight','sugya-build'];
+  var views = ['welcome','home','map','vocab','lesson','sugya','court','station','match','memory','memoryreview','memoryquiz','dictionary','arampedia','rashi-primer','rashi','wordrecap','summary','badges','rules','stories','story-detail','parentquiz','profiles','sages','sage-detail','certificate','reels','reel-detail','mysteries','mystery-detail','overview','quickcheck','reflect','notebook','hardwords','why','prerefresh','shop','parent-lock','parent-dashboard','daf','sugya-flow','toolbox','rolereview','missreview','sugya-tools','daf-full','sugya-intro','sugya-insight','sugya-build'];
   function show(view){
     if((view === 'parent-dashboard' || view === 'parentquiz') && !parentUnlocked){ openParentLock(false); return; }
     if(parentUnlocked && ['parent-dashboard','parent-lock','parentquiz'].indexOf(view) === -1) clearParentAccess();
@@ -1579,6 +1579,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var pool = learnedTermIndex();
     renderHomeSrs(pool);
     tbRsrsRenderHome();
+    tbMissRenderHome();
     var dailyBtn = document.getElementById('btnDailyChallenge');
     var status = document.getElementById('homeChallengeStatus');
     document.getElementById('btnRandomQuiz').disabled = pool.length < 4;
@@ -2491,6 +2492,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     });
     sugyaStepState[sugyaIdx] = {chosenIndex:i, correct:correct, bannerText:bannerText, choicesUsed:choicesList, wordCheck:wordCheck, translation:sugyaCurrentTranslation};
     saveSugyaBookmark('sugya');
+    if(!correct) tbMissAdd(currentSugya.id, sugyaIdx);
     if(correct) sugyaCorrectCount++;
     adjustAdaptiveLevel(correct);
     reviewSugyaState(step, sugyaStepState[sugyaIdx], box);
@@ -2513,6 +2515,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
         var wordCheck = checkStepTranslation(sugyaCurrentTranslation, wordsInStepText(step));
         sugyaStepState[sugyaIdx] = {chosenIndex:-1, correct:false, bannerText:null, choicesUsed:choicesList, wordCheck:wordCheck, skipped:true, translation:sugyaCurrentTranslation};
         saveSugyaBookmark('sugya');
+        tbMissAdd(currentSugya.id, sugyaIdx);
         deductCoins(STEP_SKIP_PENALTY);
         document.getElementById('sugyaTranslateBox').hidden = true;
         document.getElementById('sugyaQABlock').hidden = false;
@@ -3357,6 +3360,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
           if(answered || !alive()) return;
           answered = true;
           if(op.ok) ok++;
+          if(q.onAnswer){ try{ q.onAnswer(op.ok); }catch(e){} }
           Array.prototype.forEach.call(grid.children, function(btn, k){
             btn.disabled = true;
             if(opts[k].ok) btn.classList.add('correct'); else if(opts[k] === op) btn.classList.add('wrong');
@@ -3758,7 +3762,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
   });
 
   // ---- 2b) role play: "you are the sage" — answer as the speaker (a position in a dispute, or the reply to a challenge) ----
-  function tbRoleQuestions(s){
+  function tbRoleQuestions(s, who){
     var qs = [], title = tbSugyaTitle(s.id);
     var ch = tbChapterOfSugya(s.id), data = ch && chapterData.get(ch.id);
     var otherSays = [], otherAnswers = [];
@@ -3775,10 +3779,28 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(tbDisputeValid(s)){
       var sides = s.dispute.sides.slice(0, 4);
       sides.forEach(function(x){
+        if(who && x.who !== who) return;
         var near = sides.filter(function(y){ return y !== x; }).map(function(y){ return y.says; });
         var wrong = fill(x.says, near, otherSays);
         if(wrong.length >= 2) qs.push({prompt:'🎭 את/ה ' + x.who + '. מה אתה אומר בסוגיה?', source:title, choices:[x.says].concat(wrong), why:s.dispute.reason || (x.who + ' — ' + x.says + '.')});
       });
+    }
+    if(who && tbDisputeValid(s)){
+      // character mode: face the other side and name the root of the disagreement
+      var me = s.dispute.sides.filter(function(x){ return x.who === who; })[0];
+      var others = s.dispute.sides.filter(function(x){ return x !== me; });
+      if(me && others.length){
+        var opp = others[0];
+        var nearO = others.slice(1).map(function(y){ return y.says; });
+        var wrongO = fill(opp.says, nearO.concat([me.says]), otherSays);
+        if(wrongO.length >= 2) qs.push({prompt:'🎭 את/ה ' + who + '. מולך עומד ' + opp.who + '. מה הוא טוען?', source:title, choices:[opp.says].concat(wrongO), why:opp.who + ' — ' + opp.says + '.'});
+        if(s.dispute.reason){
+          var otherReasons = [];
+          if(data) Object.keys(data.sugyas).forEach(function(id){ var o = data.sugyas[id]; if(id !== s.id && tbDisputeValid(o) && o.dispute.reason) otherReasons.push(o.dispute.reason); });
+          var wrongR = shuffleArr(otherReasons.filter(function(t){ return t !== s.dispute.reason; })).slice(0, 3);
+          if(wrongR.length >= 2) qs.push({prompt:'🎭 את/ה ' + who + '. על מה, בעצם, אתם חלוקים — מה שורש המחלוקת בינך לבין ' + opp.who + '?', source:title, choices:[s.dispute.reason].concat(wrongR), why:s.dispute.reason});
+        }
+      }
     }
     var steps = s.steps || [];
     for(var i = 0; i < steps.length - 1; i++){
@@ -3792,15 +3814,120 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     return qs.slice(0, 5);
   }
   function tbRunRole(box, s, onClose, onStars){
-    var qs = tbRoleQuestions(s);
+    if(!tbRoleQuestions(s).length) return false;
+    if(!tbDisputeValid(s)){ tbRunRoleWith(box, s, onClose, onStars, null); return true; }
+    // choose a character first, then the court "continues the debate" with that sage
+    box.innerHTML = '';
+    var wrap = tbOgEl('div', 'tb-og'), hd = tbOgEl('div', 'tb-og-head');
+    hd.appendChild(tbOgEl('h3', 'tb-og-title', '🎭 בתפקיד החכם'));
+    var close = tbOgEl('button', 'btn btn-ghost tb-og-close', '✕ סגירה');
+    close.type = 'button'; close.addEventListener('click', onClose);
+    hd.appendChild(close); wrap.appendChild(hd);
+    wrap.appendChild(tbOgEl('div', 'tb-og-sub', 'מי תרצו להיות בבית המדרש?'));
+    var row = tbOgEl('div', 'btn-row');
+    s.dispute.sides.slice(0, 4).forEach(function(x){
+      var b = tbOgEl('button', 'btn btn-primary', '🎭 ' + x.who);
+      b.type = 'button';
+      b.addEventListener('click', function(){ tbRunRoleWith(box, s, onClose, onStars, x.who); });
+      row.appendChild(b);
+    });
+    var all = tbOgEl('button', 'btn btn-ghost', '🎲 כל התפקידים');
+    all.type = 'button';
+    all.addEventListener('click', function(){ tbRunRoleWith(box, s, onClose, onStars, null); });
+    row.appendChild(all);
+    wrap.appendChild(row); box.appendChild(wrap);
+    return true;
+  }
+  function tbRunRoleWith(box, s, onClose, onStars, who){
+    var qs = tbRoleQuestions(s, who);
     if(!qs.length) return false;
     tbQuizRun(box, {
-      title:'🎭 בתפקיד החכם', sub:'עונים בשם החכם, כמו בבית המדרש', questions:qs, onClose:onClose,
-      rebuild:function(){ return tbRoleQuestions(s); },
+      title:'🎭 בתפקיד החכם' + (who ? ' — ' + who : ''), sub:'עונים בשם החכם, כמו בבית המדרש', questions:qs, onClose:onClose,
+      rebuild:function(){ return tbRoleQuestions(s, who); },
       onFinish:function(c, t){ var st = tbMiniAward('r:' + s.id, c, t); if(onStars) onStars(); return st; }
     });
     return true;
   }
+
+  // ---- 2c) mistakes log: content questions the learner missed (or skipped) in the sugya steps, per profile and synced ----
+  var TB_MISS_MAX = 120, TB_MISS_ROUND = 6;
+  function tbMissKey(){ return pKey('gemaraMissLogV1'); }
+  function tbMissLoad(){
+    try{ var m = JSON.parse(localStorage.getItem(tbMissKey()) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }catch(e){ return {}; }
+  }
+  function tbMissSave(m){
+    var ids = Object.keys(m);
+    if(ids.length > TB_MISS_MAX){
+      ids.sort(function(a, b){ return (m[a].last || '') < (m[b].last || '') ? -1 : 1; }).slice(0, ids.length - TB_MISS_MAX).forEach(function(id){ delete m[id]; });
+    }
+    try{ localStorage.setItem(tbMissKey(), JSON.stringify(m)); }catch(e){}
+  }
+  function tbMissAdd(sid, idx){
+    if(!sid || !(idx >= 0)) return;
+    var m = tbMissLoad(), id = sid + '#' + idx, cur = m[id];
+    m[id] = {n:Math.min(((cur && cur.n) || 0) + 1, 99), last:todayStr()};
+    tbMissSave(m);
+  }
+  function tbMissClear(id){
+    var m = tbMissLoad();
+    if(m[id]){ delete m[id]; tbMissSave(m); }
+  }
+  function tbMissIds(){
+    var m = tbMissLoad();
+    return Object.keys(m).filter(function(id){
+      var p = tbRsrsParse(id);
+      return p && catalogSugyas.has(p.sid) && m[id] && m[id].n > 0;
+    }).sort(function(a, b){ return (m[b].n - m[a].n) || ((m[b].last || '') < (m[a].last || '') ? -1 : 1); });
+  }
+  function tbMissCountText(n){ return n === 1 ? 'שאלה אחת שטעיתם בה מחכה לתרגול' : n + ' שאלות שטעיתם בהן מחכות לתרגול'; }
+  function tbMissRenderHome(){
+    var n = tbMissIds().length;
+    document.getElementById('homeMissBox').hidden = n === 0;
+    document.getElementById('homeMissStatus').textContent = n ? tbMissCountText(n) + '.' : '';
+  }
+  async function tbMissLoadContent(){
+    var need = new Set();
+    tbMissIds().slice(0, TB_MISS_ROUND * 3).forEach(function(id){ var ch = tbChapterOfSugya(tbRsrsParse(id).sid); if(ch) need.add(ch.id); });
+    await Promise.all(Array.from(need, function(c){ return loadChapter(c); }));
+  }
+  function tbMissQuestion(id){
+    var p = tbRsrsParse(id), s = p && SUGYA_BY_ID[p.sid], st = s && s.steps[p.idx];
+    if(!st || !st.question || !Array.isArray(st.choices) || !(st.correct >= 0) || !st.choices[st.correct]) return null;
+    var right = cleanChoiceText(st.choices[st.correct]);
+    var wrong = st.choices.filter(function(t, i){ return i !== st.correct; }).map(cleanChoiceText).slice(0, 3);
+    if(wrong.length < 2) return null;
+    return {prompt:st.question, quote:tbFirstWords(st.text, 28), source:tbSugyaTitle(p.sid), choices:[right].concat(wrong), why:st.explain || '',
+      onAnswer:function(ok){ if(ok) tbMissClear(id); else tbMissAdd(p.sid, p.idx); }};
+  }
+  function tbMissBuild(){
+    var qs = [];
+    tbMissIds().forEach(function(id){ if(qs.length < TB_MISS_ROUND){ var q = tbMissQuestion(id); if(q) qs.push(q); } });
+    return qs;
+  }
+  function tbMissStart(){
+    show('missreview');
+    var box = document.getElementById('missReviewBody');
+    box.__tbQGen = (box.__tbQGen || 0) + 1;
+    var qs = tbMissBuild();
+    if(!qs.length){
+      box.innerHTML = '';
+      box.appendChild(tbOgEl('div', 'banner great', 'אין כרגע שאלות לתרגול. 🎉 שאלות שתטעו בהן בסוגיות יחכו לכם כאן, ותוכלו לחזור עליהן עד שתצליחו.'));
+      return;
+    }
+    tbQuizRun(box, {
+      title:'🔁 תרגול הטעויות', sub:'שאלות שטעיתם בהן בעבר. תשובה נכונה מוציאה אותן מהרשימה.', questions:qs,
+      onClose:function(){ show('home'); },
+      rebuild:function(){ return tbMissBuild(); },
+      onFinish:function(c, t){ logActiveDay(); saveMeta(); return 0; }
+    });
+  }
+  document.getElementById('btnHomeMiss').addEventListener('click', function(){
+    withContent(this, tbMissLoadContent, tbMissStart);
+  });
+  document.getElementById('btnMissReviewBack').addEventListener('click', function(){
+    document.getElementById('missReviewBody').__tbQGen = (document.getElementById('missReviewBody').__tbQGen || 0) + 1;
+    show('home');
+  });
 
   // ---- 3) spaced review of the sugya moves (Leitner boxes 1/3/7/14 days), stored per profile and synced ----
   var TB_RSRS_DAYS = [1, 3, 7, 14];
@@ -6971,7 +7098,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     parentPinRequest++;
     document.getElementById('parentPinForm').reset();
     document.getElementById('parentManualSummary').value = '';
-    ['parentDashboardTitle','parentWeekStats','parentWeekSugyas','parentAllSugyas','parentHardWords'].forEach(function(id){
+    ['parentDashboardTitle','parentWeekStats','parentWeekSugyas','parentAllSugyas','parentMissed','parentHardWords'].forEach(function(id){
       document.getElementById(id).replaceChildren();
     });
     document.getElementById('parentWhatsapp').removeAttribute('href');
@@ -7050,6 +7177,10 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       var li = document.createElement('li'); li.textContent = text; list.appendChild(li);
     });
   }
+  function tbParentUnitTitle(sid){
+    var ch = tbChapterOfSugya(sid), u = ch && ch.units.filter(function(x){ return x.id === sid; })[0];
+    return ch && u ? ch.title + ' · ' + u.title : sid;
+  }
   function renderParentDashboard(){
     if(!parentUnlocked) return;
     var end = todayStr(), start = dateStr(addDays(new Date(), -6));
@@ -7073,10 +7204,16 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('parentWeekStats').textContent = stats;
     renderParentList('parentWeekSugyas', recent.map(function(item){ return item.title+' · '+formatReportDay(item.date); }), 'אין סוגיות חדשות עם תאריך סיום בשבוע הזה. סוגיות שנלמדו לפני עדכון הלוח מופיעות ברשימה המלאה.');
     renderParentList('parentAllSugyas', completed.map(function(item){ return item.title; }), 'עדיין לא הושלמו סוגיות.');
+    var missed = tbMissIds().slice(0, 6).map(function(id){
+      var p = tbRsrsParse(id), e = tbMissLoad()[id];
+      return tbParentUnitTitle(p.sid) + ' — שלב ' + (p.idx + 1) + ' (' + e.n + (e.n === 1 ? ' טעות' : ' טעויות') + ')';
+    });
+    renderParentList('parentMissed', missed, 'אין כרגע שאלות שהילד/ה נתקע/ה בהן. 🎉');
     renderParentList('parentHardWords', hardWords, 'עדיין אין מספיק נתונים מהתרגומים ומהכרטיסיות.');
     parentReport = ['סיכום לימוד שבועי: '+activeProfile().name, stats, 'סוגיות שהושלמו השבוע: '+recent.length]
       .concat(recent.slice(0,10).map(function(item){ return '• '+item.title; }))
       .concat(recent.length > 10 ? ['ועוד '+(recent.length-10)+' סוגיות'] : [])
+      .concat([missed.length ? 'סוגיות שכדאי לחזור עליהן: '+missed.slice(0,4).join('; ') : 'אין שאלות שנתקעו בהן.'])
       .concat([hardWords.length ? 'מילים שכדאי לחזק: '+hardWords.slice(0,5).join('; ') : 'עדיין לא זוהו מילים לחיזוק.']).join('\n');
     document.getElementById('parentWhatsapp').href = 'https://wa.me/?text='+encodeURIComponent(parentReport);
     document.getElementById('parentManualSummary').hidden = true;
@@ -7154,6 +7291,11 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     gemaraRoleSrsV1:function(v){
       return backupMap(v, function(e,id){
         return /^[A-Za-z0-9_]+#\d+$/.test(id) && backupObject(e) && backupNumber(e.box, 4) && e.box >= 1 && backupDate(e.dueDate);
+      });
+    },
+    gemaraMissLogV1:function(v){
+      return backupMap(v, function(e,id){
+        return /^[A-Za-z0-9_]+#\d+$/.test(id) && backupObject(e) && backupNumber(e.n, 99) && backupDate(e.last);
       });
     },
     gemaraMiniStarsV1:function(v){

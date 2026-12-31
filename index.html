@@ -103,6 +103,10 @@
           <p id="homeRoleReviewStatus" aria-live="polite"></p>
           <button class="btn btn-ghost" id="btnHomeRoleReview" type="button">🧰 חזרה על מהלכים</button>
         </div>
+        <div id="homeMissBox" hidden>
+          <p id="homeMissStatus" aria-live="polite"></p>
+          <button class="btn btn-ghost" id="btnHomeMiss" type="button">🔁 תרגול הטעויות</button>
+        </div>
       </div>
     </section>
 
@@ -873,6 +877,14 @@
     <div class="btn-row"><button class="btn btn-ghost" id="btnRoleReviewBack" type="button">חזרה</button></div>
   </section>
 
+  <!-- PRACTICE OF MISSED QUESTIONS -->
+  <section class="page" id="view-missreview" hidden>
+    <div class="eyebrow">תרגול</div>
+    <h2>🔁 תרגול הטעויות</h2>
+    <div id="missReviewBody"></div>
+    <div class="btn-row"><button class="btn btn-ghost" id="btnMissReviewBack" type="button">חזרה</button></div>
+  </section>
+
   <!-- SUMMARY -->
   <section class="page" id="view-summary" hidden>
     <div class="candle lit" style="margin:0 auto 10px"><div class="flame"></div><div class="wax"></div></div>
@@ -945,6 +957,8 @@
       <summary>כל הסוגיות שהושלמו והכוכבים שלהן</summary>
       <ul class="parent-list" id="parentAllSugyas"></ul>
     </details>
+    <h3 class="feature-subhead">שאלות שנתקעו בהן (כדאי לחזור עליהן יחד)</h3>
+    <ul class="parent-list" id="parentMissed"></ul>
     <h3 class="feature-subhead">מילים שכדאי לחזק</h3>
     <ul class="parent-list" id="parentHardWords"></ul>
     <div class="btn-row">
