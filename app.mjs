@@ -381,6 +381,8 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     location.reload();
   }
   function pKey(base){ return base + ':' + ACTIVE_PROFILE_ID; }
+  // the 'למעשה' lines (sugya.halacha) are hidden until a rabbi approves them; set to true to show them again
+  var HALACHA_APPROVED = false;
   function activeProfile(){
     var found = null;
     profilesData.list.forEach(function(p){ if(p.id === ACTIVE_PROFILE_ID) found = p; });
@@ -2873,7 +2875,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       cc.appendChild(cb); cc.appendChild(document.createTextNode(s.mapConclusion));
       wrap.appendChild(cc);
     }
-    if(s.halacha && s.halacha.text){
+    if(HALACHA_APPROVED && s.halacha && s.halacha.text){
       var hh = document.createElement('div'); hh.className = 'tb-conclusion tb-halacha';
       var hb = document.createElement('b'); hb.textContent = '📌 למעשה: ';
       hh.appendChild(hb); hh.appendChild(document.createTextNode(s.halacha.text));
@@ -4315,7 +4317,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     var curChapter = CHAPTERS.find(function(ch){ return ch.id === activeChapterId; }) || {title:''};
     document.getElementById('summaryText').textContent = summary.text.replace('{correct}',sugyaCorrectCount).replace('{total}',total).replace('{chapter}',chapterFull(curChapter).replace(/^פרק /,''));
     var halEl = document.getElementById('summaryHalacha');
-    var hal = currentSugya.halacha;
+    var hal = HALACHA_APPROVED ? currentSugya.halacha : null;
     if(halEl){
       if(hal && hal.text){ halEl.hidden = false; halEl.textContent = '📌 למעשה: ' + hal.text + (hal.source ? ' (' + hal.source + ')' : '') + ' — בשאלות הלכה למעשה שואלים רב.'; }
       else halEl.hidden = true;
