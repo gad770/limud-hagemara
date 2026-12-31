@@ -2236,6 +2236,15 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     if(nb.length > 200) nb = nb.slice(-200);
     try{ localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(nb)); }catch(e){}
   }
+  // ---- content error reports: a learner/parent/rabbi flags a step; kept per profile, shown in the parent dashboard ----
+  var REPORTS_KEY = pKey('gemaraReportsV1');
+  function loadReports(){ try{ var r = JSON.parse(localStorage.getItem(REPORTS_KEY)||'[]'); return Array.isArray(r) ? r : []; }catch(e){ return []; } }
+  function saveReports(list){ try{ localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(-100))); }catch(e){} }
+  function addReport(sid, idx, kind, note, q){
+    var list = loadReports();
+    list.push({id:sid+'#'+idx, kind:String(kind||'').slice(0,40), note:String(note||'').trim().slice(0,500), q:String(q||'').slice(0,160), date:todayStr()});
+    saveReports(list);
+  }
   var reflectOnDone = null, reflectSugyaId = null, reflectSugyaData = null;
   var REFLECT_FRAMES = ['המשנה אומרת ש', 'הגמרא שואלת / מקשה / עונה ', 'בסוף מסיקים ש'];
   function reflectRetell(){ var r = reflectSugyaData && reflectSugyaData.insight && reflectSugyaData.insight.retell; return Array.isArray(r) && r.length === 3 ? r : null; }
@@ -2414,6 +2423,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('sugyaSource').textContent = currentSugya['source'+step.source] || currentSugya.source33b;
     setAuditNote(document.getElementById('sugyaAuditNote'), currentSugya);
     document.getElementById('sugyaQuestion').textContent = step.question;
+    closeSugyaReport();
     document.getElementById('btnSugyaPrev').hidden = sugyaIdx === 0;
     var choicesList;
     if(state){ choicesList = state.choicesUsed; }
@@ -2499,6 +2509,28 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     adjustAdaptiveLevel(correct);
     reviewSugyaState(step, sugyaStepState[sugyaIdx], box);
   }
+  function closeSugyaReport(){
+    document.getElementById('sugyaReportBox').hidden = true;
+    document.getElementById('btnSugyaReport').setAttribute('aria-expanded', 'false');
+    document.getElementById('sugyaReportMsg').textContent = '';
+  }
+  document.getElementById('btnSugyaReport').addEventListener('click', function(){
+    var box = document.getElementById('sugyaReportBox'), open = !box.hidden;
+    if(open){ closeSugyaReport(); return; }
+    box.hidden = false; this.setAttribute('aria-expanded', 'true');
+    document.getElementById('sugyaReportNote').value = '';
+    try{ document.getElementById('sugyaReportNote').focus(); }catch(e){}
+  });
+  document.getElementById('btnSugyaReportCancel').addEventListener('click', closeSugyaReport);
+  document.getElementById('btnSugyaReportSave').addEventListener('click', function(){
+    if(!currentSugya) return;
+    var note = document.getElementById('sugyaReportNote').value.trim();
+    var step = currentSugya.steps[sugyaIdx] || {};
+    addReport(currentSugya.id, sugyaIdx, document.getElementById('sugyaReportKind').value, note, step.question);
+    var msg = document.getElementById('sugyaReportMsg');
+    msg.textContent = 'תודה! הדיווח נשמר, ותוכלו לראות ולהעתיק אותו בלוח ההורה.';
+    setTimeout(function(){ if(currentView === 'sugya') closeSugyaReport(); }, 1200);
+  });
   document.getElementById('btnSugyaHint').addEventListener('click', function(){
     var banner = document.getElementById('sugyaBanner');
     banner.hidden = false;
@@ -7102,7 +7134,7 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     parentPinRequest++;
     document.getElementById('parentPinForm').reset();
     document.getElementById('parentManualSummary').value = '';
-    ['parentDashboardTitle','parentWeekStats','parentWeekSugyas','parentAllSugyas','parentMissed','parentHardWords'].forEach(function(id){
+    ['parentDashboardTitle','parentWeekStats','parentWeekSugyas','parentAllSugyas','parentMissed','parentReports','parentHardWords'].forEach(function(id){
       document.getElementById(id).replaceChildren();
     });
     document.getElementById('parentWhatsapp').removeAttribute('href');
@@ -7213,6 +7245,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
       return tbParentUnitTitle(p.sid) + ' — שלב ' + (p.idx + 1) + (e.q ? ' — ״' + e.q + '״' : '') + ' (' + e.n + (e.n === 1 ? ' טעות' : ' טעויות') + ')';
     });
     renderParentList('parentMissed', missed, 'אין כרגע שאלות שהילד/ה נתקע/ה בהן. 🎉');
+    var reports = loadReports();
+    renderParentList('parentReports', reports.slice(-8).reverse().map(function(r){
+      var p = tbRsrsParse(r.id);
+      return (p ? tbParentUnitTitle(p.sid) + ' — שלב ' + (p.idx + 1) : r.id) + ' — ' + r.kind + (r.note ? ': ' + r.note : '') + (r.q ? ' (שאלה: ״' + r.q + '״)' : '');
+    }), 'אין דיווחים. בכל שלב בסוגיה יש כפתור ״🚩 דווח על טעות״.');
+    document.getElementById('parentReportsMsg').textContent = reports.length > 8 ? 'מוצגים 8 האחרונים מתוך ' + reports.length + '. ההעתקה כוללת את כולם.' : '';
     renderParentList('parentHardWords', hardWords, 'עדיין אין מספיק נתונים מהתרגומים ומהכרטיסיות.');
     parentReport = ['סיכום לימוד שבועי: '+activeProfile().name, stats, 'סוגיות שהושלמו השבוע: '+recent.length]
       .concat(recent.slice(0,10).map(function(item){ return '• '+item.title; }))
@@ -7226,6 +7264,20 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     document.getElementById('backupMessage').textContent = '';
     document.getElementById('btnParentQuiz').disabled = learnedTermIndex().length < 4;
   }
+  document.getElementById('btnParentReportsCopy').addEventListener('click', async function(){
+    if(!parentUnlocked) return;
+    var list = loadReports(), msg = document.getElementById('parentReportsMsg');
+    if(!list.length){ msg.textContent = 'אין דיווחים להעתקה.'; return; }
+    var text = 'דיווחים על טעויות בתוכן — לימוד הגמרא\n' + list.map(function(r){ return '• ' + r.id + ' | ' + r.kind + (r.note ? ' | ' + r.note : '') + (r.q ? ' | שאלה: ' + r.q : '') + ' | ' + r.date; }).join('\n');
+    try{ await navigator.clipboard.writeText(text); msg.textContent = 'הדיווחים הועתקו.'; }
+    catch(e){ var manual = document.getElementById('parentManualSummary'); manual.value = text; manual.hidden = false; document.getElementById('parentManualLabel').hidden = false; msg.textContent = 'ההעתקה האוטומטית לא זמינה — העתיקו ידנית מהתיבה שלמטה.'; }
+  });
+  document.getElementById('btnParentReportsClear').addEventListener('click', function(){
+    if(!parentUnlocked) return;
+    if(!loadReports().length) return;
+    if(!confirm('למחוק את כל הדיווחים? אי אפשר לשחזר.')) return;
+    saveReports([]); renderParentDashboard();
+  });
   document.getElementById('btnParentCopy').addEventListener('click', async function(){
     if(!parentUnlocked) return;
     var report = parentReport;
@@ -7308,6 +7360,12 @@ import {aramaicReading, plainSpeech, speechChunks, speechRates, speechText, stud
     gemaraLastRecap:function(v){ return backupObject(v) && backupText(v.title) && backupText(v.text); },
     gemaraSeenTips:function(v){ return backupMap(v, backupFlag); },
     gemaraMissedWordsLog:function(v){ return backupMap(v, function(words){ return backupList(words, backupText); }); },
+    gemaraReportsV1:function(v){
+      return backupList(v, function(e){
+        return backupObject(e) && /^[A-Za-z0-9_]+#\d+$/.test(e.id) && backupText(e.kind) && typeof e.note === 'string' && e.note.length <= 500 &&
+          typeof e.q === 'string' && backupDate(e.date);
+      });
+    },
     gemaraNotebookV1:function(v){
       return backupList(v, function(entry){
         return backupObject(entry) && backupText(entry.sugyaId) && backupText(entry.title) && backupText(entry.text) && backupDate(entry.date);

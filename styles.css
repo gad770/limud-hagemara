@@ -560,3 +560,6 @@ body.has-admin-nav{padding-bottom:60px}
 .intro-shape-row{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center}
 .intro-chip{display:inline-block; padding:3px 12px; border-radius:999px; font-family:'Rubik',sans-serif; font-size:17px; font-weight:700; color:#fff; background:var(--tb-c,#8a6d3b)}
 .intro-chip-arrow{font-size:18px; color:#7a6a45}
+
+.report-box{margin:10px 0 16px; padding:12px; border:1px dashed var(--paper-edge); border-radius:10px; background:#fffdf7}
+.report-box label{display:block; font-weight:600; margin-top:6px}

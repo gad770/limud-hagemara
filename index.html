@@ -304,7 +304,25 @@
     </div>
     <div class="btn-row">
       <button class="btn btn-ghost" id="btnSugyaHint">רמז</button>
+      <button class="btn btn-ghost" id="btnSugyaReport" type="button" aria-expanded="false">🚩 דווח על טעות</button>
       <button class="btn btn-ghost admin-skip-btn" id="btnSugyaSkipStep">⏭️ דלג על השאלה (מנהל)</button>
+    </div>
+    <div class="report-box" id="sugyaReportBox" hidden>
+      <label for="sugyaReportKind">מה לא נכון?</label>
+      <select class="feature-field" id="sugyaReportKind">
+        <option value="התשובה הנכונה">התשובה הנכונה שסומנה</option>
+        <option value="ההסבר">ההסבר</option>
+        <option value="הטקסט בארמית">הטקסט בארמית</option>
+        <option value="השאלה">ניסוח השאלה</option>
+        <option value="אחר">משהו אחר</option>
+      </select>
+      <label for="sugyaReportNote">מה צריך לתקן? (אפשר לכתוב בקצרה)</label>
+      <textarea class="feature-field" id="sugyaReportNote" rows="3" maxlength="500"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnSugyaReportSave" type="button">שמירת הדיווח</button>
+        <button class="btn btn-ghost" id="btnSugyaReportCancel" type="button">ביטול</button>
+      </div>
+      <p class="feature-note" id="sugyaReportMsg" role="status"></p>
     </div>
     <div class="btn-row">
       <button class="btn btn-ghost" id="btnSugyaPrev" hidden>→ השלב הקודם</button>
@@ -959,6 +977,13 @@
     </details>
     <h3 class="feature-subhead">שאלות שנתקעו בהן (כדאי לחזור עליהן יחד)</h3>
     <ul class="parent-list" id="parentMissed"></ul>
+    <h3 class="feature-subhead">דיווחים על טעויות בתוכן</h3>
+    <ul class="parent-list" id="parentReports"></ul>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btnParentReportsCopy" type="button">📋 העתקת הדיווחים (לרב / למפתח)</button>
+      <button class="btn btn-ghost" id="btnParentReportsClear" type="button">🗑️ ניקוי הדיווחים</button>
+    </div>
+    <p class="feature-note" id="parentReportsMsg" role="status"></p>
     <h3 class="feature-subhead">מילים שכדאי לחזק</h3>
     <ul class="parent-list" id="parentHardWords"></ul>
     <div class="btn-row">
